@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   arrangements. With the correct size the same file consumes to the exact byte
   (1710 events) and every model is reachable. The ID belongs to no `EventEnum`, so it
   is kept as an `UnknownDataEvent` and re-emitted unchanged.
+- Parse FL Studio 2024/2025 (21.2+ / 25.x) playlist items, stored as 80-byte records
+  (a 20-byte tail after FL 21's 28-byte tail). Previously these events failed the size
+  check and their clips were dropped (#177, #199, #200). Detection prefers the 60-byte
+  reading on a 60/80 common multiple, so existing files are unaffected.
+- Stop surfacing a phantom pattern when a `NotesEvent` appears in the project header
+  before any `PatternID.New`, as FL 2025+ can write. The event landed in the `id = 0`
+  bucket and was yielded as a pattern whose `iid` raised `KeyError`, and it made
+  `Patterns.__iter__` disagree with `Patterns.__len__`.
 
 ## [2.2.1] - 2023-06-05
 
