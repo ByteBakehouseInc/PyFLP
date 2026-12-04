@@ -43,12 +43,11 @@ WORD: Final = 64
 DWORD: Final = 128
 TEXT: Final = 192
 DATA: Final = 208
-# FL Studio 2024+ emits these IDs from the DWORD range (128-191) with a 3-byte
-# payload. The ID-range rule that otherwise fixes event sizes does not hold for
-# them, and reading 4 bytes shifts every subsequent event by one: pyflp then
-# reports a handful of nonsense events and no models at all. Verified against FL
-# Studio 26.1.6 saves, where the stream parses to the exact byte with 3.
-SHORT_DWORD_IDS: Final = (172,)
+# 172 (0xAC) is an escape: the real event ID is the following u32. The loader
+# reads 4 bytes for it (verified in FLEngine_x64.dll), so the byte-size class of
+# 0xAC must not be used for the extended ID that follows.
+EXTENDED_ID_ESCAPE: Final = 172
+PLAYLIST_FLAGS_ID: Final = 169  # Selects 60/80/88-byte playlist records
 
 NEW_TEXT_IDS: Final = (
     TEXT + 49,  # ArrangementID.Name
@@ -116,8 +115,8 @@ class EventEnum(int, enum.Enum, metaclass=_EventEnumMeta):
     # events, if the name of the ID is directly visible.
     @classmethod
     def _missing_(cls, value: object) -> EventEnum | None:
-        """Allows unknown IDs in the range of 0-255."""
-        if isinstance(value, int) and 0 <= value <= 255:
+        """Allows unknown IDs, including extended IDs reached via 0xAC."""
+        if isinstance(value, int) and 0 <= value <= 0xFFFFFFFF:
             # First check in existing subclasses
             for sc in cls.__subclasses__():
                 if value in sc:
@@ -144,7 +143,7 @@ class EventBase(Generic[T]):
         if self.ALLOWED_IDS and id not in self.ALLOWED_IDS:
             raise EventIDOutOfRange(id, *self.ALLOWED_IDS)
 
-        if id < TEXT and id not in SHORT_DWORD_IDS:
+        if id < TEXT:
             if id < WORD:
                 expected_size = 1
             elif id < DWORD:
@@ -170,9 +169,15 @@ class EventBase(Generic[T]):
         return self.id != o.id or self.value != cast(EventBase[T], o).value
 
     def __bytes__(self) -> bytes:
-        id = c.Byte.build(self.id)
         data = self.STRUCT.build(self.value, **self._kwds)
 
+        if self.id > 0xFF:
+            prefix = bytes([EXTENDED_ID_ESCAPE]) + c.Int32ul.build(self.id)
+            if int(self.id) >> 28 == 0xC:
+                return prefix + c.VarInt.build(len(data)) + data
+            return prefix + data
+
+        id = c.Byte.build(self.id)
         if self.id < TEXT:
             return id + data
 

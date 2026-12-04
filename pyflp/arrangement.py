@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import enum
+import struct
 from typing import Any, Iterator, Literal, Optional, cast
 
 import construct as c
@@ -100,17 +101,23 @@ class PlaylistEvent(ListEventBase):
             "end_offset" / c.Float32l,  # 32
             "_u3" / c.If(c.this._params["new"], c.Bytes(28)) * "New in FL 21",  # 60
             "_u4" / c.If(c.this._params["fl2025"], c.Bytes(20)) * "New in FL 2024/2025",  # 80
+            "_u5" / c.If(c.this._params["fl26"], c.Bytes(8)) * "New in FL 26",  # 88
         )
     )
-    # Ordered so the fixed size that divides the payload matches the parsed record size:
-    # 60 wins a 60/80 common multiple (back-compat), 80 before 32 for FL 2024/2025 events.
-    SIZES = [60, 80, 32]
+    SIZES = [60, 80, 32, 88]
 
-    def __init__(self, id: EventEnum, data: bytes) -> None:
-        # 80-byte records are FL 2024/2025; 60-byte are FL 21; 32-byte are older. Detect by
-        # the fixed size that divides the payload, preferring 60 on a 60/80 common multiple.
-        fl2025 = len(data) % 80 == 0 and len(data) % 60 != 0
-        super().__init__(id, data, new=fl2025 or not len(data) % 60, fl2025=fl2025)
+    def __init__(self, id: EventEnum, data: bytes, rec_size: int | None = None) -> None:
+        if rec_size is not None:
+            new = rec_size >= 60
+            fl2025 = rec_size >= 80
+            fl26 = rec_size >= 88
+        else:
+            # Fallback for events built directly; the parser uses the FL version
+            # and event 169 flags instead (sizes 80/88 share multiples with 60).
+            fl26 = len(data) % 88 == 0 and len(data) % 60 != 0 and len(data) % 80 != 0
+            fl2025 = len(data) % 80 == 0 and len(data) % 60 != 0
+            new = fl2025 or fl26 or not len(data) % 60
+        super().__init__(id, data, new=new, fl2025=fl2025, fl26=fl26)
 
 
 @enum.unique
@@ -203,8 +210,15 @@ class PLItemBase(ItemModel[PlaylistEvent], ModelReprMixin):
     length = StructProp[int]()
     """PPQ-dependant quantity."""
 
-    muted = StructProp[bool]()
-    """Whether muted / disabled in the playlist. *New in FL Studio v9.0.0*."""
+    @property
+    def muted(self) -> bool:
+        """Whether the clip is muted: bit 0x2000 of ``item_flags``."""
+        return bool(self["item_flags"] & 0x2000)
+
+    @muted.setter
+    def muted(self, value: bool) -> None:
+        flags = self["item_flags"]
+        self["item_flags"] = flags | 0x2000 if value else flags & ~0x2000
 
     @property
     def offsets(self) -> tuple[float, float]:
@@ -252,6 +266,26 @@ class PatternPLItem(PLItemBase, ModelReprMixin):
     def pattern(self, pattern: Pattern) -> None:
         self._kw["pattern"] = pattern
         self["item_index"] = pattern.iid + self["pattern_base"]
+
+    @property
+    def offsets(self) -> tuple[int, int]:
+        """``(start, end)`` cut window in pattern ticks (u32/i32 in the file).
+
+        FL stores these as ticks, not float32 seconds; reading them as floats
+        turns 1536 ticks into a denormal near zero, which hid the field.
+        """
+        return (
+            struct.unpack("<i", struct.pack("<f", self["start_offset"]))[0],
+            struct.unpack("<i", struct.pack("<f", self["end_offset"]))[0],
+        )
+
+    @offsets.setter
+    def offsets(self, value: tuple[int, int]) -> None:
+        start, end = value
+        self["start_offset"], self["end_offset"] = (
+            struct.unpack("<f", struct.pack("<i", start))[0],
+            struct.unpack("<f", struct.pack("<i", end))[0],
+        )
 
 
 class _TrackColorProp(StructProp[RGBA]):
@@ -415,10 +449,14 @@ class Arrangement(EventModel):
 
                 if item["item_index"] <= item["pattern_base"]:
                     iid = item["item_index"]
-                    items.append(ChannelPLItem(item, i, pl_evt, channel=channels[iid]))
+                    channel = channels.get(iid)
+                    if channel is not None:
+                        items.append(ChannelPLItem(item, i, pl_evt, channel=channel))
                 else:
                     num = item["item_index"] - item["pattern_base"]
-                    items.append(PatternPLItem(item, i, pl_evt, pattern=patterns[num]))
+                    pattern = patterns.get(num)
+                    if pattern is not None:
+                        items.append(PatternPLItem(item, i, pl_evt, pattern=pattern))
             yield Track(ed, items=items)
 
 

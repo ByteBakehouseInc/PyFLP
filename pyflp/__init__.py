@@ -40,8 +40,9 @@ import construct as c
 from pyflp._events import (
     DATA,
     DWORD,
+    EXTENDED_ID_ESCAPE,
     NEW_TEXT_IDS,
-    SHORT_DWORD_IDS,
+    PLAYLIST_FLAGS_ID,
     TEXT,
     WORD,
     AnyEvent,
@@ -55,6 +56,7 @@ from pyflp._events import (
     UnicodeEvent,
     UnknownDataEvent,
 )
+from pyflp.arrangement import PlaylistEvent
 from pyflp.exceptions import HeaderCorrupted, VersionNotDetected
 from pyflp.plugin import PluginID, get_event_by_internal_name
 from pyflp.project import VALID_PPQS, FileFormat, Project, ProjectID
@@ -118,33 +120,46 @@ def parse(file: pathlib.Path | str) -> Project:
 
     plug_name = None
     str_type: type[AsciiEvent] | type[UnicodeEvent] | None = None
+    version: tuple[int, ...] = ()
+    flags169 = 0
     stream.seek(22)  # Back to start of events
     while stream.tell() < file_size:
         event_type: type[AnyEvent] | None = None
-        id = EventEnum(int.from_bytes(stream.read(1), "little"))
+        raw_id = int.from_bytes(stream.read(1), "little")
 
-        if id < WORD:
-            value = stream.read(1)
-        elif id < DWORD:
-            value = stream.read(2)
-        elif id in SHORT_DWORD_IDS:
-            # FL Studio 2024+ writes a handful of IDs in the DWORD range with a
-            # 3-byte payload instead of 4. Reading them as DWORDs desyncs the
-            # whole stream one byte in: every later event is garbage, and the
-            # project appears to have no channels, patterns or mixer at all.
-            value = stream.read(3)
-        elif id < TEXT:
-            value = stream.read(4)
+        if raw_id == EXTENDED_ID_ESCAPE:
+            # The loader reads a u32 extended ID after 0xAC; its top nibble
+            # selects the payload class (0: u8, 4: u16, 8: u32, 0xC: var).
+            extended_id = int.from_bytes(stream.read(4), "little")
+            kind = extended_id >> 28
+            if kind == 0xC:
+                size = c.VarInt.parse_stream(stream)
+                value = stream.read(size)
+            elif kind == 8:
+                value = stream.read(4)
+            elif kind == 4:
+                value = stream.read(2)
+            else:
+                value = stream.read(1)
+            id = EventEnum(extended_id)
         else:
-            size = c.VarInt.parse_stream(stream)
-            value = stream.read(size)
+            id = EventEnum(raw_id)
+            if id < WORD:
+                value = stream.read(1)
+            elif id < DWORD:
+                value = stream.read(2)
+            elif id < TEXT:
+                value = stream.read(4)
+            else:
+                size = c.VarInt.parse_stream(stream)
+                value = stream.read(size)
 
         if id == ProjectID.FLVersion:
-            parts = value.decode("ascii").rstrip("\0").split(".")
-            if [int(part) for part in parts][0:2] >= [11, 5]:
-                str_type = UnicodeEvent
-            else:
-                str_type = AsciiEvent
+            version = tuple(int(part) for part in value.decode("ascii").rstrip("\0").split("."))
+            str_type = UnicodeEvent if version[:2] >= (11, 5) else AsciiEvent
+
+        if id == PLAYLIST_FLAGS_ID:
+            flags169 = int.from_bytes(value, "little")
 
         for enum_ in EventEnum.__subclasses__():
             if id in enum_:
@@ -156,8 +171,6 @@ def parse(file: pathlib.Path | str) -> Project:
                 event_type = U8Event
             elif id < DWORD:
                 event_type = U16Event
-            elif id in SHORT_DWORD_IDS:
-                event_type = UnknownDataEvent
             elif id < TEXT:
                 event_type = U32Event
             elif id < DATA or id.value in NEW_TEXT_IDS:
@@ -172,7 +185,20 @@ def parse(file: pathlib.Path | str) -> Project:
             else:
                 event_type = UnknownDataEvent
 
-        events.append(event_type(id, value))
+        if event_type is PlaylistEvent:
+            major, minor, patch = (list(version) + [0, 0, 0])[:3]
+            ver_int = major * 1_000_000 + minor * 1_000 + patch
+            if ver_int < 20_099_001:
+                rec_size = 32
+            elif not flags169 & 0x2:
+                rec_size = 60
+            elif not flags169 & 0x8:
+                rec_size = 80
+            else:
+                rec_size = 88
+            events.append(event_type(id, value, rec_size=rec_size))
+        else:
+            events.append(event_type(id, value))
 
     return Project(
         EventTree(init=(IndexedEvent(r, e) for r, e in enumerate(events))),

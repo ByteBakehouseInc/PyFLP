@@ -12,21 +12,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Parse FL Studio 2024+ projects at all. FL writes event ID 172 (in the DWORD range)
-  with a **3-byte** payload; reading the 4 bytes the ID range implies consumes the
-  first byte of the next event and desyncs the rest of the stream. A 57KB FL 26.1.6
-  project parsed as 66 nonsense events with no channels, patterns, mixer or
-  arrangements. With the correct size the same file consumes to the exact byte
-  (1710 events) and every model is reachable. The ID belongs to no `EventEnum`, so it
-  is kept as an `UnknownDataEvent` and re-emitted unchanged.
-- Parse FL Studio 2024/2025 (21.2+ / 25.x) playlist items, stored as 80-byte records
-  (a 20-byte tail after FL 21's 28-byte tail). Previously these events failed the size
-  check and their clips were dropped (#177, #199, #200). Detection prefers the 60-byte
-  reading on a 60/80 common multiple, so existing files are unaffected.
+- Parse extended event IDs: 172 (`0xAC`) is an escape followed by a u32 ID whose
+  top nibble selects the payload class (u8/u16/u32/var). Treating it as a normal
+  DWORD desyncs the whole stream; unknown extended IDs are kept byte-for-byte.
+- Select playlist record sizes (32/60/80/88 bytes) from the FL version and event
+  169 flags, as FL's loader does. Payload divisibility alone is ambiguous: 80 and
+  88 share multiples with 60, which made FL 25 files parse into ghost records.
+- Read pattern-clip cut windows as integer ticks and clip flags bit `0x2000` as
+  mute; both were misread as floats / a missing field.
 - Stop surfacing a phantom pattern when a `NotesEvent` appears in the project header
-  before any `PatternID.New`, as FL 2025+ can write. The event landed in the `id = 0`
-  bucket and was yielded as a pattern whose `iid` raised `KeyError`, and it made
-  `Patterns.__iter__` disagree with `Patterns.__len__`.
+  before any `PatternID.New`, as FL 2025+ can write.
+- Accept VST wrapper marker 12 in addition to 8 and 10.
 
 ## [2.2.1] - 2023-06-05
 

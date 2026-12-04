@@ -313,7 +313,7 @@ class VSTPluginEvent(StructEventBase):
     ).compile()
 
     def __init__(self, id: Any, data: bytearray) -> None:
-        if data[0] not in (8, 10):
+        if data[0] not in (8, 10, 12):
             warnings.warn(
                 f"VSTPluginEvent: Unknown marker {data[0]} detected. "
                 "Open an issue at https://github.com/demberto/PyFLP/issues "
