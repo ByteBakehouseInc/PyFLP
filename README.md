@@ -3,6 +3,71 @@
 PyFLP is an unofficial parser for [FL Studio](https://www.image-line.com/fl-studio/)
 project and preset files written in Python.
 
+> [!NOTE]
+> **This is `pyflp-community`, a community-maintained continuation of
+> [demberto/PyFLP](https://github.com/demberto/PyFLP).** Upstream has had no commits
+> since 2023 (last release 2.2.1), while FL Studio 2024, 2025 and 2026 changed the file
+> format enough that 2.2.1 silently misreads or fails on most new projects. This fork
+> collects the fixes that were scattered across pull requests and forks, keeps them
+> tested, and follows each FL Studio release. If upstream becomes active again, the
+> intent is to merge everything back there.
+>
+> ```sh
+> pip uninstall pyflp          # if installed: both provide the `pyflp` module
+> pip install pyflp-community
+> ```
+>
+> The import name is unchanged (`import pyflp`). Python 3.9–3.15.
+
+## What changed in the community fork
+
+- **FL Studio 2024–2026 projects parse again.** Event `0xAC` is an extended-ID escape
+  (a u32 ID whose top nibble gives the payload width), not a DWORD; playlist records are
+  32/60/80/88 bytes depending on the version; Python 3.12+ enum lookups work.
+- **Fruity NoteBook 2** pages are read correctly (the length is a byte or `0xFF` + u32,
+  not a VarInt); short notebooks no longer abort the whole parse.
+- **Time markers** expose every action (loop, pause, start, recording, pattern length,
+  key/scale…) and the piano roll key/scale (`scale_root`, `scale`).
+- Mixer slots iterate on FL 25 projects whose inserts have no params entry.
+
+Checked against the bundled FL 20.8 test project and real projects saved by FL Studio
+24.1, 25.1 and 25.2 (24 files; not published, they are private work). FL 26 support
+comes from a comparison with FL 26.2's own loader by Vidalnt. See the
+[changelog](CHANGELOG.md) for details.
+
+### Credits
+
+The FL 2024–2026 work in this fork comes from people who published it upstream or in
+their own forks:
+
+- [@Vidalnt](https://github.com/Vidalnt) — extended event IDs, playlist record sizes and
+  flags from FL's loader, pattern clip offsets and mute bit, VST marker 12
+  ([Vidalnt/PyFLP](https://github.com/Vidalnt/PyFLP)), building on:
+- [@icedream](https://github.com/icedream) — Python 3.12+ `EventEnum` lookup
+  ([#207](https://github.com/demberto/PyFLP/pull/207));
+- [@thereisnotime](https://github.com/thereisnotime) — diagnosis of event 172 in
+  FL 2024+ files ([#208](https://github.com/demberto/PyFLP/pull/208));
+- [@CryptoJones](https://github.com/CryptoJones) — 80-byte playlist records
+  ([#205](https://github.com/demberto/PyFLP/pull/205));
+- [@Rensykes](https://github.com/Rensykes) — Fruity NoteBook 2, time marker actions and
+  key/scale markers, mixer slots ([#209](https://github.com/demberto/PyFLP/pull/209),
+  [#210](https://github.com/demberto/PyFLP/pull/210)).
+
+Other forks with FL 2024–2026 findings still being reviewed for inclusion:
+[mrjoes/PyFLP](https://github.com/mrjoes/PyFLP),
+[Meowrium/PyFLP](https://github.com/Meowrium/PyFLP),
+[dawhubapp/PyFLP](https://github.com/dawhubapp/PyFLP). Thank you to
+[@demberto](https://github.com/demberto) for PyFLP itself.
+
+### Contributing
+
+Issues and pull requests are welcome on
+[Rensykes/PyFLP](https://github.com/Rensykes/PyFLP/issues). What helps most:
+**small test projects saved by recent FL Studio versions** (an empty project, one with a
+few playlist clips, markers, a mixer insert with effects) that can be published under
+the repository's license — every format change so far was found because someone had a
+file that failed.
+
 <!-- SHIELDS -->
 <!-- markdownlint-disable -->
 <table>
@@ -25,17 +90,17 @@ project and preset files written in Python.
     <tr>
       <th>PyPI</th>
       <td>
-        <a href="https://pypi.org/project/PyFLP">
-          <img alt="PyPI - Package Version" src="https://img.shields.io/pypi/v/PyFLP"/>
+        <a href="https://pypi.org/project/pyflp-community">
+          <img alt="PyPI - Package Version" src="https://img.shields.io/pypi/v/pyflp-community"/>
         </a>
-        <a href="https://pypi.org/project/PyFLP">
-          <img alt="PyPI - Supported Python Versions" src="https://img.shields.io/pypi/pyversions/PyFLP?logo=python&amp;logoColor=white"/>
+        <a href="https://pypi.org/project/pyflp-community">
+          <img alt="PyPI - Supported Python Versions" src="https://img.shields.io/pypi/pyversions/pyflp-community?logo=python&amp;logoColor=white"/>
         </a>
-        <a href="https://pypi.org/project/PyFLP">
-          <img alt="PyPI - Supported Implementations" src="https://img.shields.io/pypi/implementation/PyFLP"/>
+        <a href="https://pypi.org/project/pyflp-community">
+          <img alt="PyPI - Supported Implementations" src="https://img.shields.io/pypi/implementation/pyflp-community"/>
         </a>
-        <a href="https://pypi.org/project/PyFLP">
-          <img alt="PyPI - Wheel" src="https://img.shields.io/pypi/wheel/PyFLP"/>
+        <a href="https://pypi.org/project/pyflp-community">
+          <img alt="PyPI - Wheel" src="https://img.shields.io/pypi/wheel/pyflp-community"/>
         </a>
       </td>
     </tr>
@@ -44,7 +109,7 @@ project and preset files written in Python.
       <td>
         <img alt="Maintenance" src="https://img.shields.io/maintenance/yes/2023"/>
         <a href="https://pypistats.org/packages/pyflp">
-          <img alt="PyPI - Downloads" src="https://img.shields.io/pypi/dm/PyFLP"/>
+          <img alt="PyPI - Downloads" src="https://img.shields.io/pypi/dm/pyflp-community"/>
         </a>
       </td>
     </tr>

@@ -8,7 +8,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.3.0] - 2026-12-10
+
+First release of the community-maintained fork, published as `pyflp-community`
+(the import name stays `pyflp`). See the README for credits.
+
+### Changed
+
+- Distribution renamed to `pyflp-community`; Python 3.9 to 3.15 (3.8 dropped).
 
 ### Added
 
@@ -37,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `TimeMarker.position` and `type`: the action is the top byte of the position event.
   Markers other than plain and time signature ones had huge positions and the
   wrong type.
+- Mixer: iterating the slots of an insert with no entry in the mixer params event
+  raised `KeyError: 'params'` (every FL 25 project). The FL 25 params layout itself is
+  not decoded yet.
 
 ## [2.2.1] - 2023-06-05
 
