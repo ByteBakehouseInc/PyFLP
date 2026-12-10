@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stop surfacing a phantom pattern when a `NotesEvent` appears in the project header
   before any `PatternID.New`, as FL 2025+ can write.
 - Accept VST wrapper marker 12 in addition to 8 and 10.
+- `FruityNotebook2`: page text length is a byte, or `0xFF` + u32 from 255 code units
+  (not a VarInt); the page list ends at index -1; FL Studio 25 appends a u32 after
+  `editable`. Pages were read as empty and short notebooks raised `StreamError`.
+  `pages` is now the documented `{index: text}` dict.
 
 ## [2.2.1] - 2023-06-05
 
