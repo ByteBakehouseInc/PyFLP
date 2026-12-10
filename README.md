@@ -62,7 +62,7 @@ Other forks with FL 2024–2026 findings still being reviewed for inclusion:
 ### Contributing
 
 Issues and pull requests are welcome on
-[Rensykes/PyFLP](https://github.com/Rensykes/PyFLP/issues). What helps most:
+[ByteBakehouseInc/PyFLP](https://github.com/ByteBakehouseInc/PyFLP/issues). What helps most:
 **small test projects saved by recent FL Studio versions** (an empty project, one with a
 few playlist clips, markers, a mixer insert with effects) that can be published under
 the repository's license — every format change so far was found because someone had a

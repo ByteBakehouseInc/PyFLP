@@ -47,10 +47,10 @@ dev = [
 # for docs dependencies see docs/requirements.txt
 
 [project.urls]
-Source = "https://github.com/Rensykes/PyFLP"
-Changelog = "https://github.com/Rensykes/PyFLP/blob/master/CHANGELOG.md"
+Source = "https://github.com/ByteBakehouseInc/PyFLP"
+Changelog = "https://github.com/ByteBakehouseInc/PyFLP/blob/master/CHANGELOG.md"
 Documentation = "https://pyflp.rtfd.io"
-"Bug Tracker" = "https://github.com/Rensykes/PyFLP/issues"
+"Bug Tracker" = "https://github.com/ByteBakehouseInc/PyFLP/issues"
 Upstream = "https://github.com/demberto/PyFLP"
 
 [tool.black]

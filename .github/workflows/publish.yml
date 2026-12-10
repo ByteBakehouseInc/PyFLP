@@ -2,7 +2,7 @@ name: publish
 
 # Builds on a v* tag, creates the GitHub release and publishes to PyPI with
 # trusted publishing (no token stored in the repository). PyPI side: project
-# pyflp-community, publisher Rensykes/PyFLP, workflow publish.yml, environment pypi.
+# pyflp-community, publisher ByteBakehouseInc/PyFLP, workflow publish.yml, environment pypi.
 on:
   push:
     tags: ["v*"]
