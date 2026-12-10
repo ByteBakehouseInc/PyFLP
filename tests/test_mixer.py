@@ -88,3 +88,9 @@ def test_mixer(mixer: Mixer):
     assert mixer.apdc
     assert len(mixer) == mixer.max_inserts == 127
     assert mixer.max_slots == 10
+
+
+def test_insert_without_params_iterates_slots(inserts: tuple[Insert, ...]):
+    # FL 25 projects can have inserts with no entry in the mixer params event.
+    bare = Insert(inserts[1].events, iid=0, max_slots=10)
+    assert len(list(bare)) == len(list(inserts[1]))
