@@ -149,233 +149,29 @@ file that failed.
 <!-- markdownlint-restore -->
 
 From a very general point-of-view, this is the state of what is currently
-implemented. Click on a link to go to the documentation for that feature.
+implemented. Click on a link to go to the documentation for that feature; the
+API reference is hosted from the upstream docs and applies unchanged to this fork.
 
 <!-- FEATURE TABLE -->
-<!-- markdownlint-disable -->
-<table>
-  <tr>
-    <th>Group</th>
-    <th>Feature</th>
-    <th>Issues</th>
-  </tr>
-  <tr>
-    <td rowspan="3">
-      <a href="https://pyflp.readthedocs.io/en/latest/reference/arrangements.html">Arrangements</a><br/>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Aarrangement-general">
-        <img alt="open arrangement-general issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/arrangement-general?label=open&style=flat-square"/>
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Aarrangement-general">
-        <img alt="closed arrangement-general issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/arrangement-general?label=closed&style=flat-square"/>
-      </a>
-    </td>
-    <td><a href="https://pyflp.readthedocs.io/en/latest/reference/arrangements.html#playlist">🎼 Playlist</a></td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Aarrangement-playlist">
-        <img alt="open arrangement-playlist issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/arrangement-playlist?label=open&style=flat-square"/>
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Aarrangement-playlist">
-        <img alt="closed arrangement-playlist issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/arrangement-playlist?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-  <tr></tr> <!-- only for formatting --->
-  <tr>
-    <td><a href="https://pyflp.readthedocs.io/en/latest/reference/arrangements.html#track">🎞️ Tracks</a></td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Aarrangement-track">
-        <img alt="open arrangement-track issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/arrangement-track?label=open&style=flat-square"/>
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Aarrangement-track">
-        <img alt="closed arrangement-track issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/arrangement-track?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td rowspan="4">
-      <a href="https://pyflp.readthedocs.io/en/latest/reference/channels.html">Channel Rack</a><br/>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Achannel-general">
-        <img alt="open channel-general issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/channel-general?label=open&style=flat-square"/>
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Achannel-general">
-        <img alt="closed channel-general issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/channel-general?label=closed&style=flat-square"/>
-      </a>
-    </td>
-    <td><a href="https://pyflp.readthedocs.io/en/latest/reference/channels.html#pyflp.channel.Automation">📈 Automations</a></td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%channel-automation">
-        <img alt="open channel-automation issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/channel-automation?label=open&style=flat-square"/>
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Achannel-automation">
-        <img alt="closed channel-automation issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/channel-automation?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td><a href="https://pyflp.readthedocs.io/en/latest/reference/channels.html#pyflp.channel.Instrument">🎹 Instruments</a></td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Achannel-instrument">
-        <img alt="channel-instrument issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/channel-instrument?label=open&style=flat-square"/>
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Achannel-instrument">
-        <img alt="closed channel-instrument issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/channel-instrument?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td><a href="https://pyflp.readthedocs.io/en/latest/reference/channels.html#pyflp.channel.Layer">📚 Layer</a></td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Achannel-layer">
-        <img alt="open channel-layer issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/channel-layer?label=open&style=flat-square"/>
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Achannel-layer">
-        <img alt="closed channel-layer issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/channel-layer?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td><a href="https://pyflp.readthedocs.io/en/latest/reference/channels.html#pyflp.channel.Sampler">📁 Sampler</a></td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Achannel-sampler">
-        <img alt="open channel-sampler issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/channel-sampler?label=open&style=flat-square">
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Achannel-sampler">
-        <img alt="closed channel-sampler issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/channel-sampler?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td rowspan="2">
-      <a href="https://pyflp.readthedocs.io/en/latest/reference/mixer.html">Mixer</a><br/>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Amixer-general">
-        <img alt="open mixer-general issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/mixer-general?label=open&style=flat-square"/>
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Amixer-general">
-        <img alt="closed mixer-general issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/mixer-general?label=closed&style=flat-square"/>
-      </a>
-    </td>
-    <td><a href="https://pyflp.readthedocs.io/en/latest/reference/mixer.html#pyflp.mixer.Insert">🎚️ Inserts</a></td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Amixer-insert">
-        <img alt="open mixer-insert issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/mixer-insert?label=open&style=flat-square">
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Amixer-insert">
-        <img alt="closed mixer-insert issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/mixer-insert?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-    <tr>
-    <td><a href="https://pyflp.readthedocs.io/en/latest/reference/mixer.html#pyflp.mixer.Slot">🎰 Effect slots</a></td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Amixer-slot">
-        <img alt="open mixer-slot issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/mixer-slot?label=open&style=flat-square">
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Amixer-slot">
-        <img alt="closed mixer-slot issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/mixer-slot?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td rowspan="3">
-      <a href="https://pyflp.readthedocs.io/en/latest/reference/patterns.html">🎶 Patterns</a><br/>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Apattern-general">
-        <img alt="open pattern-general issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/pattern-general?label=open&style=flat-square"/>
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Apattern-general">
-        <img alt="closed pattern-general issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/pattern-general?label=closed&style=flat-square"/>
-      </a>
-    </td>
-    <td><a href="https://pyflp.readthedocs.io/en/latest/reference/patterns.html#pyflp.pattern.Controller">🎛 Controllers</a></td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Apattern-controller">
-        <img alt="open pattern-controller issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/pattern-controller?label=open&style=flat-square"/>
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Apattern-controller">
-        <img alt="closed pattern-controller issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/pattern-controller?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-    <tr>
-    <td><a href="https://pyflp.readthedocs.io/en/latest/reference/patterns.html#pyflp.pattern.Note">🎵 Notes</a></td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Apattern-note">
-        <img alt="open pattern-note issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/pattern-note?label=open&style=flat-square">
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Apattern-note">
-        <img alt="closed pattern-note issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/pattern-note?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-  <tr></tr> <!-- for formatting --->
-  <tr>
-    <td>
-      <a href="https://pyflp.readthedocs.io/en/latest/reference/timemarkers.html">🚩 Timemarkers</a>
-    </td>
-    <td></td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Atimemarker">
-        <img alt="open timemarker issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/timemarker?label=open&style=flat-square"/>
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Atimemarker">
-        <img alt="closed timemarker issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/timemarker?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td rowspan="2">
-      <a href="https://pyflp.readthedocs.io/en/latest/reference/plugins.html">Plugins</a>
-    </td>
-    <td>
-      Native -
-      8 <a href="https://pyflp.readthedocs.io/en/latest/reference/plugins.html#effects">effects</a>,
-      1 <a href="https://pyflp.readthedocs.io/en/latest/reference/plugins.html#generators">synth</a>
-    </td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Aplugin-native">
-        <img alt="open plugin-native issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/plugin-native?label=open&style=flat-square">
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Aplugin-native">
-        <img alt="closed plugin-native issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/plugin-native?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <a href="https://pyflp.readthedocs.io/en/latest/reference/plugins.html#pyflp.plugin.VSTPlugin">VST 2/3</a>
-    </td>
-    <td>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Aplugin-3rdparty">
-        <img alt="plugin-3rdparty issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/plugin-3rdparty?label=open&style=flat-square">
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Aplugin-3rdparty">
-        <img alt="closed plugin-3rdparty issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/plugin-3rdparty?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td rowspan="2" colspan="2">
-      <a href="https://pyflp.readthedocs.io/en/latest/reference/project.html">Project</a>
-      - Settings and song metadata
-    </td>
-    <td colspan="2">
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aopen+is%3Aissue+label%3Aproject-general">
-        <img alt="open project-general issues" src="https://img.shields.io/github/issues-raw/demberto/PyFLP/project-general?label=open&style=flat-square">
-      </a>
-      <a href="https://github.com/demberto/PyFLP/issues?q=is%3Aclosed+is%3Aissue+label%3Aproject-general">
-        <img alt="closed project-general issues" src="https://img.shields.io/github/issues-closed-raw/demberto/PyFLP/project-general?label=closed&style=flat-square"/>
-      </a>
-    </td>
-  </tr>
-</table>
-<!-- markdownlint-restore -->
+| Group | Features |
+| --- | --- |
+| [Arrangements](https://pyflp.readthedocs.io/en/latest/reference/arrangements.html) | [🎼 Playlist](https://pyflp.readthedocs.io/en/latest/reference/arrangements.html#playlist), [🎞️ Tracks](https://pyflp.readthedocs.io/en/latest/reference/arrangements.html#track) |
+| [Channel Rack](https://pyflp.readthedocs.io/en/latest/reference/channels.html) | [📈 Automations](https://pyflp.readthedocs.io/en/latest/reference/channels.html#pyflp.channel.Automation), [🎹 Instruments](https://pyflp.readthedocs.io/en/latest/reference/channels.html#pyflp.channel.Instrument), [📚 Layer](https://pyflp.readthedocs.io/en/latest/reference/channels.html#pyflp.channel.Layer), [📁 Sampler](https://pyflp.readthedocs.io/en/latest/reference/channels.html#pyflp.channel.Sampler) |
+| [Mixer](https://pyflp.readthedocs.io/en/latest/reference/mixer.html) | [🎚️ Inserts](https://pyflp.readthedocs.io/en/latest/reference/mixer.html#pyflp.mixer.Insert), [🎰 Effect slots](https://pyflp.readthedocs.io/en/latest/reference/mixer.html#pyflp.mixer.Slot) |
+| [Patterns](https://pyflp.readthedocs.io/en/latest/reference/patterns.html) | [🎛 Controllers](https://pyflp.readthedocs.io/en/latest/reference/patterns.html#pyflp.pattern.Controller), [🎵 Notes](https://pyflp.readthedocs.io/en/latest/reference/patterns.html#pyflp.pattern.Note), [🚩 Timemarkers](https://pyflp.readthedocs.io/en/latest/reference/timemarkers.html) |
+| [Plugins](https://pyflp.readthedocs.io/en/latest/reference/plugins.html) | Native — 8 effects, 1 synth; [VST 2/3](https://pyflp.readthedocs.io/en/latest/reference/plugins.html#pyflp.plugin.VSTPlugin) |
+| [Project](https://pyflp.readthedocs.io/en/latest/reference/project.html) | Settings and song metadata |
 
 ## ⏬ Installation
 
-CPython 3.8+ / PyPy 3.8+ required.
+CPython 3.9–3.15 / PyPy required.
 
-```none
-python -m pip install -U pyflp
+```sh
+pip uninstall pyflp          # if installed: both packages provide the `pyflp` module
+python -m pip install -U pyflp-community
 ```
+
+The import name is unchanged (`import pyflp`).
 
 ## ▶ Usage
 
@@ -387,7 +183,8 @@ project = pyflp.parse("/path/to/parse.flp")
 ```
 
 > If you get any sort of errors or warnings while doing this, please open an
-> [issue](https://github.com/demberto/PyFLP/issues).
+> [issue](https://github.com/ByteBakehouseInc/PyFLP/issues). A small `.flp` that
+> fails to parse is the most useful report.
 
 [Save](https://pyflp.readthedocs.io/en/latest/reference.html#pyflp.save) the project:
 
@@ -434,14 +231,16 @@ Thanks goes to these wonderful people:
 This project follows the [all-contributors](https://allcontributors.org/) specification.
 Contributions of any kind are welcome!
 
-Please see the [contributor's guide](https://pyflp.rtfd.io/en/latest/contributing.html)
-for more information about contributing.
+See [Contributing](#contributing) above for what helps most.
+The [upstream contributor's guide](https://pyflp.rtfd.io/en/latest/contributing.html)
+still applies to the code base.
 
 ## 📧 Contact
 
-You can contact me either via [issues](https://github.com/demberto/PyFLP/issues)
-and [discussions](https://github.com/demberto/PyFLP/discussions) or through
-email via ``demberto(at)proton(dot)me``.
+Use [issues](https://github.com/ByteBakehouseInc/PyFLP/issues) for bugs and
+[discussions](https://github.com/ByteBakehouseInc/PyFLP/discussions) for
+questions. Please report upstream `pyflp` / upstream documentation problems
+there too, or at [demberto/PyFLP](https://github.com/demberto/PyFLP).
 
 ## © License
 
