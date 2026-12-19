@@ -8,6 +8,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.1] - 2026-12-19
+
+### Changed
+
+- Package metadata: PyPI keywords, summary and classifiers; README badges now
+  point to the community repository instead of the archived upstream.
+
+### Fixed
+
+- Parse the FL Studio 25+ channel-to-mixer routing event (`0x68`, a u16 where
+  `0xFFFF` means the current insert); older files keep using the legacy signed
+  byte (`0x16`), and the modern event wins when both are present.
+
 ## [2.3.0] - 2026-12-10
 
 First release of the community-maintained fork, published as `pyflp-community`

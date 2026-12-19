@@ -79,11 +79,11 @@ file that failed.
     <tr>
       <th>CI</th>
       <td>
-        <a href="https://pyflp.readthedocs.io/en/latest/">
-          <img alt="Documentation Build Status" src="https://img.shields.io/readthedocs/pyflp/latest?logo=read-the-docs"/>
+        <a href="https://github.com/ByteBakehouseInc/PyFLP/actions/workflows/test.yml">
+          <img alt="test" src="https://github.com/ByteBakehouseInc/PyFLP/actions/workflows/test.yml/badge.svg"/>
         </a>
-        <a href="https://results.pre-commit.ci/latest/github/demberto/PyFLP/master">
-          <img alt="pre-commit-ci" src="https://results.pre-commit.ci/badge/github/demberto/PyFLP/master.svg"/>
+        <a href="https://pyflp.readthedocs.io/en/latest/">
+          <img alt="Upstream documentation" src="https://img.shields.io/readthedocs/pyflp/latest?logo=read-the-docs"/>
         </a>
       </td>
     </tr>
@@ -107,8 +107,10 @@ file that failed.
     <tr>
       <th>Activity</th>
       <td>
-        <img alt="Maintenance" src="https://img.shields.io/maintenance/yes/2023"/>
-        <a href="https://pypistats.org/packages/pyflp">
+        <a href="https://github.com/ByteBakehouseInc/PyFLP/commits/master">
+          <img alt="Last commit" src="https://img.shields.io/github/last-commit/ByteBakehouseInc/PyFLP"/>
+        </a>
+        <a href="https://pypistats.org/packages/pyflp-community">
           <img alt="PyPI - Downloads" src="https://img.shields.io/pypi/dm/pyflp-community"/>
         </a>
       </td>
@@ -116,12 +118,6 @@ file that failed.
     <tr>
       <th>QA</th>
       <td>
-        <a href="https://codecov.io/gh/demberto/PyFLP">
-          <img alt="codecov" src="https://codecov.io/gh/demberto/PyFLP/branch/master/graph/badge.svg?token=RGSRMMF8PF"/>
-        </a>
-        <a href="https://codefactor.io/repository/github/demberto/PyFLP">
-          <img alt="CodeFactor Grade" src="https://img.shields.io/codefactor/grade/github/demberto/PyFLP?logo=codefactor"/>
-        </a>
         <a href="http://mypy-lang.org/">
           <img alt="Checked with mypy" src="http://www.mypy-lang.org/static/mypy_badge.svg">
         </a>
@@ -136,14 +132,14 @@ file that failed.
     <tr>
       <th>Other</th>
       <td>
-        <a href="https://github.com/demberto/PyFLP/blob/master/LICENSE">
-          <img alt="License" src="https://img.shields.io/github/license/demberto/PyFLP"/>
+        <a href="https://github.com/ByteBakehouseInc/PyFLP/blob/master/LICENSE">
+          <img alt="License" src="https://img.shields.io/github/license/ByteBakehouseInc/PyFLP"/>
         </a>
-        <img alt="GitHub top language" src="https://img.shields.io/github/languages/top/demberto/PyFLP"/>
+        <img alt="GitHub top language" src="https://img.shields.io/github/languages/top/ByteBakehouseInc/PyFLP"/>
         <a href="https://github.com/psf/black">
           <img alt="Code Style: Black" src="https://img.shields.io/badge/code%20style-black-black"/>
         </a>
-        <a href="https://github.com/demberto/PyFLP/blob/master/CODE_OF_CONDUCT.md">
+        <a href="https://github.com/ByteBakehouseInc/PyFLP/blob/master/CODE_OF_CONDUCT.md">
           <img alt="covenant" src="https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg"/>
         </a>
       </td>

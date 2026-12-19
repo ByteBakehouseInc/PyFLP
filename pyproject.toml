@@ -6,7 +6,18 @@ build-backend = "setuptools.build_meta"
 name = "pyflp-community"
 authors = [{ name = "demberto", email = "demberto@protonmail.com" }]
 maintainers = [{ name = "Francesco Lacriola" }]
-description = "FL Studio project file parser (community-maintained PyFLP, FL Studio 2024-2026 support)"
+description = "Parse FL Studio project (.flp) and preset files in Python: community-maintained PyFLP with FL Studio 2024-2026 support"
+keywords = [
+  "fl-studio",
+  "flp",
+  "flp-parser",
+  "fruity-loops",
+  "fl-studio-project",
+  "daw",
+  "music-production",
+  "parser",
+  "pyflp",
+]
 readme = "README.md"
 requires-python = ">=3.9"
 classifiers = [
@@ -25,6 +36,7 @@ classifiers = [
   "Programming Language :: Python :: Implementation :: CPython",
   "Programming Language :: Python :: Implementation :: PyPy",
   "Topic :: Multimedia",
+  "Topic :: Multimedia :: Sound/Audio",
   "Topic :: Software Development :: Libraries :: Python Modules",
   "Typing :: Typed",
 ]
