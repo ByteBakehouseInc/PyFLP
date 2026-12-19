@@ -321,6 +321,8 @@ class ChannelID(EventEnum):
     PingPongLoop = (20, BoolEvent)
     Type = (21, U8Event)
     RoutedTo = (22, I8Event)
+    # FL 25+: channel -> mixer insert as u16 (0x68), replaces legacy RoutedTo (0x16)
+    Insert = (WORD + 40, U16Event)
     # FXProperties = 27
     IsLocked = (32, BoolEvent)  #: 12.3+
     New = (WORD, U16Event)
@@ -1394,11 +1396,33 @@ class _SamplerInstrument(Channel):
     delay = NestedProp(Delay, ChannelID.Delay, ChannelID.DelayModXY, ChannelID.Parameters)
     """:menuselection:`Miscellaneous functions -> Echo delay / fat mode`"""
 
-    insert = EventProp[int](ChannelID.RoutedTo)
-    """The index of the :class:`Insert` the channel is routed to according to FL.
+    @property
+    def insert(self) -> int | None:
+        """The index of the :class:`Insert` the channel is routed to according to FL.
 
-    "Current" insert = -1, Master = 0 and so on... till :attr:`Mixer.max_inserts`.
-    """
+        "Current" insert = -1, Master = 0 and so on... till :attr:`Mixer.max_inserts`.
+        FL Studio 25+ (and 2026) stores this as a u16 event 0x68 where 0xFFFF means -1;
+        older files use the signed byte event 0x16 (``ChannelID.RoutedTo``). The modern
+        event takes precedence when both are present.
+        """
+        if ChannelID.Insert in self.events.ids:
+            value = self.events.first(ChannelID.Insert).value
+            return -1 if value == 0xFFFF else value
+        if ChannelID.RoutedTo in self.events.ids:
+            return self.events.first(ChannelID.RoutedTo).value
+        return None
+
+    @insert.setter
+    def insert(self, value: int) -> None:
+        updated = False
+        if ChannelID.Insert in self.events.ids:
+            self.events.first(ChannelID.Insert).value = 0xFFFF if value < 0 else value
+            updated = True
+        if ChannelID.RoutedTo in self.events.ids:
+            self.events.first(ChannelID.RoutedTo).value = value
+            updated = True
+        if not updated:
+            raise PropertyCannotBeSet(ChannelID.Insert, ChannelID.RoutedTo)
 
     level_adjusts = NestedProp(LevelAdjusts, ChannelID.LevelAdjusts)
     """:menuselection:`Miscellaneous functions -> Level adjustments`"""

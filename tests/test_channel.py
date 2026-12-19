@@ -3,8 +3,9 @@ from __future__ import annotations
 import pathlib
 from typing import TypeVar
 
-from pyflp._events import RGBA
+from pyflp._events import RGBA, IndexedEvent, U16Event
 from pyflp.channel import (
+    ChannelID,
     Automation,
     Channel,
     ChannelRack,
@@ -139,6 +140,21 @@ def test_instrument_polyphony():
 
 def test_instrument_routing():
     assert load_instrument("routed.fst").insert == 125
+
+
+def test_instrument_routing_fl25():
+    channel = load_instrument("routed.fst")
+    # FL 25+ uses u16 event 0x68 instead of the legacy signed byte 0x16.
+    channel.events.lst.add(
+        IndexedEvent(999, U16Event(ChannelID.Insert, (7).to_bytes(2, "little")))
+    )
+    assert channel.insert == 7  # modern routing wins over legacy 0x16
+    channel.insert = 12
+    assert channel.insert == 12
+    channel.insert = -1
+    assert channel.insert == -1
+    channel.events.first(ChannelID.Insert).value = 0xFFFF
+    assert channel.insert == -1
 
 
 def test_instrument_time():
