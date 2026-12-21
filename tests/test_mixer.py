@@ -240,13 +240,35 @@ def test_mixer_params_boundaries():
 def test_mixer_params_unknown_param_id():
     records = (
         _record(7, 448 << 6, 3),
-        _record(91, (450 << 6) | 1, 0, kind=32),
+        _record(91, (450 << 6) | 1, 0),
     )
     payload = b"".join(records)
     event = _event(*records)
     assert set(event.items_) == {0, 2}
     assert 7 in event.items_[0].own
     assert 91 in event.items_[2].own
+    assert bytes(event) == b"\xe1" + bytes((len(payload),)) + payload
+
+
+def test_mixer_params_send_levels():
+    """A send level's id is the target insert, which can equal any parameter's id."""
+    insert_7 = (448 + 7) << 6
+    records = (
+        _record(0, insert_7, 1),
+        _record(1, insert_7, 12800),
+        _record(192, insert_7, 10000),
+        _record(0, insert_7, 8448, kind=0x20),  # to master, not SlotEnabled
+        _record(1, insert_7, 16000, kind=0x20),  # to insert 1, not SlotMix
+        _record(6, insert_7, 8064, kind=0x20),
+    )
+    payload = b"".join(records)
+    event = _event(*records)
+    assert set(event.items_) == {7}
+    assert event.items_[7].slots[0][0]["msg"] == 1
+    assert event.items_[7].slots[0][1]["msg"] == 12800
+    assert set(event.items_[7].own) == {192}
+    assert [(r["id"], r["msg"]) for r in event.sends_] == [(0, 8448), (1, 16000), (6, 8064)]
+    assert event.others_ == []
     assert bytes(event) == b"\xe1" + bytes((len(payload),)) + payload
 
 

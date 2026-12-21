@@ -200,12 +200,19 @@ class _InsertItems:
     own: dict[int, dict[str, Any]] = dataclasses.field(default_factory=dict)
 
 
+_SEND_LEVEL_KIND: Final = 0x20
+"""``kind`` of a changed send level (FL 25), other insert and slot parameters use ``0x1F``.
+
+``id`` is then the insert being sent to, not a :class:`_MixerParamsID`.
+"""
+
+
 class MixerParamsEvent(ListEventBase):
     STRUCT = c.GreedyRange(
         c.Struct(
             "_u4" / c.Bytes(4),  # 4
             "id" / StdEnum[_MixerParamsID](c.Byte),  # 5
-            "_u1" / c.Byte,  # 6
+            "kind" / c.Byte,  # 6
             "channel_data" / c.Int16ul,  # 8
             "msg" / c.Int32sl,  # 12
         )
@@ -219,11 +226,17 @@ class MixerParamsEvent(ListEventBase):
 
         They stay in :attr:`data` and are serialised back unchanged.
         """
+        self.sends_: list[dict[str, Any]] = []
+        """FL 25 send level records. ``id`` is the insert sent to, ``msg`` the level."""
 
         for item in self.data:
             target = decode_channel_data(item["channel_data"])
             if target.insert is None:
                 self.others_.append(item)
+                continue
+
+            if item["kind"] == _SEND_LEVEL_KIND:
+                self.sends_.append(item)
                 continue
 
             insert = self.items_[target.insert]
