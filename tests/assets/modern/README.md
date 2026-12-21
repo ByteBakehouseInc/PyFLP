@@ -6,6 +6,8 @@ samples, no personal data and no third-party content.
 
 - `FL 25.2.5 empty.flp`: empty FL Studio 25.2.5 project (one default Sampler
   channel, 18 mixer blocks, empty arrangement).
+- `FL 25.2.5 200 inserts.flp`: FL Studio 25.2.5 project with 200 mixer inserts,
+  insert 150 at 125% volume and insert 200 at 69%. Authored by @cesarr0s.
 - `FL 25.2.5 features.flp`: FL Studio 25.2.5 project used by
   `tests/test_modern.py`:
   - two Sampler channels and an Automation channel with envelope points;

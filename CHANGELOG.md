@@ -50,6 +50,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preserve exact raw `Track.height` float values across parse/save while still
   exposing truncated integer percent strings (e.g. `0.9921875` displays
   `"99%"`); assigning a new percent string writes that percent divided by 100.
+- FL Studio 25 projects with more than 125 mixer inserts parse all of them:
+  `Mixer.max_inserts` is 502 for FL 25 and `decode_channel_data()` accepts targets
+  up to 948 as mixer inserts. Later inserts were silently skipped before.
 - Channels without a `ChannelID.GroupNum` event no longer raise `KeyError`
   while iterating `ChannelRack`.
 - FL Studio 24+ events that fail to decode (including `struct.error`, orphan
