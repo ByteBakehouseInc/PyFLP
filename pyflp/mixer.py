@@ -295,16 +295,22 @@ class _MixerParamProp(RWProperty[T]):
     def __init__(self, id: int) -> None:
         self._id = id
 
-    def __get__(self, ins: Insert, owner: object = None) -> T | None:
+    @staticmethod
+    def _items(ins: Insert | Slot) -> dict[int, dict[str, Any]]:
+        # An insert gets all of its params, a slot only its own dict of them.
+        params = ins._kw["params"]
+        return params.own if isinstance(params, _InsertItems) else params
+
+    def __get__(self, ins: Insert | Slot, owner: object = None) -> T | None:
         if owner is None:
             return NotImplemented
 
-        for id, item in cast(_InsertItems, ins._kw["params"]).own.items():
+        for id, item in self._items(ins).items():
             if id == self._id:
                 return item["msg"]
 
-    def __set__(self, ins: Insert, value: T) -> None:
-        for id, item in cast(_InsertItems, ins._kw["params"]).own.items():
+    def __set__(self, ins: Insert | Slot, value: T) -> None:
+        for id, item in self._items(ins).items():
             if id == self._id:
                 item["msg"] = value
                 return
@@ -317,8 +323,8 @@ class Slot(EventModel):
     ![](https://bit.ly/3RUDtTu)
     """
 
-    def __init__(self, events: EventTree, params: list[dict[str, Any]] | None = None) -> None:
-        super().__init__(events, params=params or [])
+    def __init__(self, events: EventTree, params: dict[int, dict[str, Any]] | None = None) -> None:
+        super().__init__(events, params=params or {})
 
     def __repr__(self) -> str:
         return f"Slot (name={self.name}, iid={self.index}, plugin={self.plugin!r})"

@@ -90,6 +90,17 @@ def test_mixer(mixer: Mixer):
     assert mixer.max_slots == 10
 
 
+def test_slot_params(inserts: tuple[Insert, ...]):
+    slot = next(iter(inserts[1]))
+    assert slot.enabled
+    assert slot.mix == 12800
+    assert next(iter(inserts[18])).mix == 0
+
+    # Slots without params return None instead of raising.
+    bare = Insert(inserts[1].events, iid=0, max_slots=10)
+    assert next(iter(bare)).enabled is None
+
+
 def test_insert_without_params_iterates_slots(inserts: tuple[Insert, ...]):
     # FL 25 projects can have inserts with no entry in the mixer params event.
     bare = Insert(inserts[1].events, iid=0, max_slots=10)
