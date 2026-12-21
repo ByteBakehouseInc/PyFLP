@@ -29,6 +29,10 @@ project and preset files written in Python.
 - **Time markers** expose every action (loop, pause, start, recording, pattern length,
   key/scale…) and the piano roll key/scale (`scale_root`, `scale`).
 - Mixer slots iterate on FL 25 projects whose inserts have no params entry.
+- **VST3 state** (`VSTPlugin.vst3_state`), a **Fruity Slicer** model and full FL 25
+  mixer params decoded by target id (2.4.0).
+- FL 25 send levels, projects with more than 125 mixer inserts and `Controller.value`
+  parse correctly (2.4.1).
 
 Checked against the bundled FL 20.8 test project and real projects saved by FL Studio
 24.1, 25.1 and 25.2 (24 files; not published, they are private work). FL 26 support
@@ -51,7 +55,16 @@ their own forks:
   ([#205](https://github.com/demberto/PyFLP/pull/205));
 - [@Rensykes](https://github.com/Rensykes) — Fruity NoteBook 2, time marker actions and
   key/scale markers, mixer slots ([#209](https://github.com/demberto/PyFLP/pull/209),
-  [#210](https://github.com/demberto/PyFLP/pull/210)).
+  [#210](https://github.com/demberto/PyFLP/pull/210));
+- [@ashduino101](https://github.com/ashduino101) — Fruity Slicer model
+  ([#158](https://github.com/demberto/PyFLP/pull/158));
+- [@cesarr0s](https://github.com/cesarr0s) — VST wrapper marker 11 (FL Studio 24.1),
+  FL 25.2.5 mixer test projects and fixes for send levels, max inserts and
+  `Controller.value` ([#4](https://github.com/ByteBakehouseInc/PyFLP/pull/4),
+  [#14](https://github.com/ByteBakehouseInc/PyFLP/pull/14),
+  [#15](https://github.com/ByteBakehouseInc/PyFLP/pull/15),
+  [#16](https://github.com/ByteBakehouseInc/PyFLP/pull/16),
+  [#17](https://github.com/ByteBakehouseInc/PyFLP/pull/17)).
 
 Other forks with FL 2024–2026 findings still being reviewed for inclusion:
 [mrjoes/PyFLP](https://github.com/mrjoes/PyFLP),
