@@ -123,11 +123,20 @@ class _InsertItems:
 
 
 class MixerParamsEvent(ListEventBase):
+    """Insert and slot parameters, stored as a flat list of 12-byte records.
+
+    ``channel_data`` is an address: ``base + (insert << 6) + slot``. The base is
+    0x2000 up to FL 24 and 0x7000 in FL 25, which made room for 500 inserts.
+    """
+
+    FL25_BASE = 0x7000
+    KIND_PARAM = 0x1F  # FL 25 also uses 0x20: send level, "id" is the target insert
+
     STRUCT = c.GreedyRange(
         c.Struct(
             "_u4" / c.Bytes(4),  # 4
             "id" / StdEnum[_MixerParamsID](c.Byte),  # 5
-            "_u1" / c.Byte,  # 6
+            "kind" / c.Byte,  # 6
             "channel_data" / c.Int16ul,  # 8
             "msg" / c.Int32sl,  # 12
         )
@@ -137,8 +146,17 @@ class MixerParamsEvent(ListEventBase):
         super().__init__(id, data)
         self.items_: DefaultDict[int, _InsertItems] = defaultdict(_InsertItems)
 
+        # Addresses never go above 0x4000 in older versions.
+        fl25 = any(item["channel_data"] >= self.FL25_BASE for item in self.data)
+        self.current_idx = 501 if fl25 else 126
+
         for item in self.data:
-            insert_idx = (item["channel_data"] >> 6) & 0x7F
+            if fl25:
+                if item["kind"] != self.KIND_PARAM:
+                    continue
+                insert_idx = (item["channel_data"] - self.FL25_BASE) >> 6
+            else:
+                insert_idx = (item["channel_data"] >> 6) & 0x7F
             slot_idx = item["channel_data"] & 0x3F
             insert = self.items_[insert_idx]
             id = item["id"]
@@ -610,7 +628,12 @@ class Mixer(EventModel, ModelCollection[Insert]):
 
         params: dict[int, _InsertItems] = {}
         if MixerID.Params in self.events.ids:
-            params = cast(MixerParamsEvent, self.events.first(MixerID.Params)).items_
+            event = cast(MixerParamsEvent, self.events.first(MixerID.Params))
+            params = dict(event.items_)
+            # FL 25 only saves the inserts in use, but "current" keeps its own fixed
+            # address and is always saved last.
+            if event.current_idx in params:
+                params[len(self) - 1] = params[event.current_idx]
 
         for i, ed in enumerate(self.events.subtrees(select, self.max_inserts)):
             if i in params:
@@ -647,12 +670,13 @@ class Mixer(EventModel, ModelCollection[Insert]):
         * 4.0.0: 64
         * 9.0.0: 99 inserts, 105 in total.
         * 12.9.0: 125 + master + current.
+        * 25.0.0: 500 + master + current.
         """
         version = dataclasses.astuple(self._kw["version"])
         for k, v in self._MAX_INSERTS.items():
             if version <= k:
                 return v
-        return 127
+        return 502 if version[0] >= 25 else 127
 
     @property
     def max_slots(self) -> int:

@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import pathlib
 from typing import cast
 
+import pyflp
 from pyflp._events import RGBA
-from pyflp.mixer import Insert, InsertDock, Mixer, MixerID, MixerParamsEvent
+from pyflp.mixer import Insert, InsertDock, Mixer, MixerID, MixerParamsEvent, _MixerParamsID
 
 from .conftest import get_model
 
@@ -94,3 +96,28 @@ def test_insert_without_params_iterates_slots(inserts: tuple[Insert, ...]):
     # FL 25 projects can have inserts with no entry in the mixer params event.
     bare = Insert(inserts[1].events, iid=0, max_slots=10)
     assert len(list(bare)) == len(list(inserts[1]))
+
+
+def test_fl25_mixer_params():
+    # Each insert in this project is named after the value set in FL Studio.
+    path = pathlib.Path(__file__).parent / "assets" / "modern" / "FL 25.2.5 mixer.flp"
+    mixer = pyflp.parse(path).mixer
+    inserts = {insert.name: insert for insert in mixer}
+
+    assert len(mixer) == 18
+    assert mixer.max_inserts == 502
+
+    # 12800 is 100%
+    assert inserts["84 percent vol"].volume == 10814
+    assert inserts["103 percent vol"].volume == 13242
+    assert inserts["46 percent vol"].volume == 5846
+
+    def first_slot_enabled(name: str) -> bool:
+        slots = inserts[name]._kw["params"].slots
+        return bool(slots[0][_MixerParamsID.SlotEnabled]["msg"])
+
+    assert not first_slot_enabled("distructor off")
+    assert first_slot_enabled("distructor on")
+
+    # The last insert ("current") has a fixed address, unlike the others.
+    assert tuple(mixer)[-1].volume == 12800
