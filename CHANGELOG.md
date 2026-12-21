@@ -39,6 +39,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Accept VST wrapper marker 11 (written by FL Studio 24.1 projects), which was
   already decoded correctly but emitted an `Unknown marker` warning for every
   VST plugin.
+- Preserve exact raw `Track.height` float values across parse/save while still
+  exposing truncated integer percent strings (e.g. `0.9921875` displays
+  `"99%"`); assigning a new percent string writes that percent divided by 100.
+- Channels without a `ChannelID.GroupNum` event no longer raise `KeyError`
+  while iterating `ChannelRack`.
+- FL Studio 24+ events that fail to decode (including `struct.error`, orphan
+  UTF-16 surrogates, malformed playlist payloads and truncated/empty VST
+  wrapper data) are preserved as raw `UnknownDataEvent` bytes instead of
+  aborting the parse or losing bytes on save. Playlist payloads whose length
+  does not match any fixed record size are also kept raw on every version (the
+  arrangement opens with no clips derived from that event). Other malformed
+  legacy (< 24) structured events remain strict. `surrogatepass` applies on all
+  versions.
+- Negative and stepped slices work on model collections such as
+  `Arrangements` and `Patterns`.
 - Mixer inserts with more than one loaded effect slot parse every slot again:
   plugin events precede their slot index event, so slot chunks are now yielded
   at each slot index instead of merging the next slot's plugin into the

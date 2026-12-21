@@ -57,8 +57,8 @@ from pyflp._events import (
     UnknownDataEvent,
 )
 from pyflp.arrangement import PlaylistEvent
-from pyflp.exceptions import HeaderCorrupted, VersionNotDetected
-from pyflp.plugin import PluginID, get_event_by_internal_name
+from pyflp.exceptions import HeaderCorrupted, InvalidEventChunkSize, VersionNotDetected
+from pyflp.plugin import PluginID, VSTPluginEvent, get_event_by_internal_name
 from pyflp.project import VALID_PPQS, FileFormat, Project, ProjectID
 
 __all__ = ["parse", "save"]
@@ -177,28 +177,37 @@ def parse(file: pathlib.Path | str) -> Project:
                 if str_type is None:  # pragma: no cover
                     raise VersionNotDetected  # ! This should never happen
                 event_type = str_type
-
-                if id == PluginID.InternalName:
-                    plug_name = event_type(id, value).value
             elif id == PluginID.Data and plug_name is not None:
                 event_type = get_event_by_internal_name(plug_name)
             else:
                 event_type = UnknownDataEvent
 
-        if event_type is PlaylistEvent:
-            major, minor, patch = (list(version) + [0, 0, 0])[:3]
-            ver_int = major * 1_000_000 + minor * 1_000 + patch
-            if ver_int < 20_099_001:
-                rec_size = 32
-            elif not flags169 & 0x2:
-                rec_size = 60
-            elif not flags169 & 0x8:
-                rec_size = 80
+        try:
+            if event_type is PlaylistEvent:
+                major, minor, patch = (list(version) + [0, 0, 0])[:3]
+                ver_int = major * 1_000_000 + minor * 1_000 + patch
+                if ver_int < 20_099_001:
+                    rec_size = 32
+                elif not flags169 & 0x2:
+                    rec_size = 60
+                elif not flags169 & 0x8:
+                    rec_size = 80
+                else:
+                    rec_size = 88
+                event: AnyEvent = event_type(id, value, rec_size=rec_size)
             else:
-                rec_size = 88
-            events.append(event_type(id, value, rec_size=rec_size))
-        else:
-            events.append(event_type(id, value))
+                event = event_type(id, value)
+        except (c.ConstructError, UnicodeError, struct.error, InvalidEventChunkSize):
+            if id == ProjectID.FLVersion:
+                raise
+            if version[:1] < (24,) and event_type not in (VSTPluginEvent, PlaylistEvent):
+                raise
+            # Preserve unrecognized modern layouts and incomplete VST wrappers as raw bytes.
+            event = UnknownDataEvent(id, value)
+
+        if id == PluginID.InternalName:
+            plug_name = event.value if isinstance(event, (AsciiEvent, UnicodeEvent)) else None
+        events.append(event)
 
     return Project(
         EventTree(init=(IndexedEvent(r, e) for r, e in enumerate(events))),

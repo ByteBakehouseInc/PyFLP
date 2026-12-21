@@ -354,14 +354,23 @@ class AsciiEvent(StrEventBase):
         )
 
 
+def _utf16_le_lenient_decode(data: bytes) -> str:
+    """Decode UTF-16-LE while preserving orphan surrogates written by FL 25+."""
+    return data.decode("utf-16-le", errors="surrogatepass")
+
+
+def _utf16_le_lenient_encode(text: str) -> bytes:
+    return text.encode("utf-16-le", errors="surrogatepass")
+
+
 class UnicodeEvent(StrEventBase):
     if TYPE_CHECKING:
         STRUCT: c.ExprAdapter[str, str, str, str]
     else:
         STRUCT = c.ExprAdapter(
-            c.GreedyString("utf-16-le"),
-            lambda obj, *_: obj.rstrip("\0"),
-            lambda obj, *_: obj + "\0",
+            c.GreedyBytes,
+            lambda obj, *_: _utf16_le_lenient_decode(obj).rstrip("\0"),
+            lambda obj, *_: _utf16_le_lenient_encode(obj + "\0"),
         )
 
 

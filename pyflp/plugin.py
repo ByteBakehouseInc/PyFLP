@@ -403,10 +403,12 @@ class VSTPluginEvent(StructEventBase):
                 ),
             ),
         ),
+        # GreedyRange also stops on a failed record; do not silently lose its bytes.
+        c.Terminated,
     ).compile()
 
     def __init__(self, id: Any, data: bytearray) -> None:
-        if data[0] not in (8, 10, 11, 12):
+        if data and data[0] not in (8, 10, 11, 12):
             warnings.warn(
                 f"VSTPluginEvent: Unknown marker {data[0]} detected. "
                 "Open an issue at https://github.com/ByteBakehouseInc/PyFLP/issues "

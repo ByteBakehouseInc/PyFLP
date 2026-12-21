@@ -81,11 +81,13 @@ class PlaylistEvent(ListEventBase):
     # ``item_index - pattern_base``). ``length`` is in PPQ ticks.
     #
     # NOTE: a *freshly placed* clip is exactly one of the sizes above, but clips edited in
-    # FL (fades, slices, resizes) carry extra per-clip data and grow beyond it, so a real
-    # project's Playlist event can be variable-length and match none of ``SIZES``. Payload
-    # lengths that are a common multiple (e.g. 240 = 3*80 = 4*60) are ambiguous without the
-    # project's FL version; the heuristic below prefers the FL 21 (60-byte) reading for
-    # backwards compatibility, so this change never regresses files that parsed before.
+    # FL (fades, slices, resizes) carry extra per-clip data and grow beyond it. When the
+    # payload is not a multiple of the selected record size it cannot be safely split into
+    # fixed records; the parser keeps the whole event as raw bytes (UnknownDataEvent) so
+    # the project still opens and saves unchanged, at the cost of that arrangement's clips.
+    # Payload lengths that are a common multiple (e.g. 240 = 3*80 = 4*60) are ambiguous
+    # without the project's FL version; the heuristic below prefers the FL 21 (60-byte)
+    # reading for backwards compatibility.
     STRUCT = c.GreedyRange(
         c.Struct(
             "position" / c.Int32ul,  # 4
@@ -108,6 +110,10 @@ class PlaylistEvent(ListEventBase):
 
     def __init__(self, id: EventEnum, data: bytes, rec_size: int | None = None) -> None:
         if rec_size is not None:
+            if len(data) % rec_size:
+                raise c.StreamError(
+                    f"Playlist payload is not a multiple of {rec_size}-byte records"
+                )
             new = rec_size >= 60
             fl2025 = rec_size >= 80
             fl26 = rec_size >= 88
@@ -118,6 +124,13 @@ class PlaylistEvent(ListEventBase):
             fl2025 = len(data) % 80 == 0 and len(data) % 60 != 0
             new = fl2025 or fl26 or not len(data) % 60
         super().__init__(id, data, new=new, fl2025=fl2025, fl26=fl26)
+        for record in self.value:
+            if (
+                record["pattern_base"] != 20480
+                or record["_u1"] != b"\x78\x00"
+                or record["_u2"] != b"\x40\x64\x80\x80"
+            ):
+                raise c.StreamError("Playlist records failed sentinel validation")
 
 
 @enum.unique
@@ -150,11 +163,25 @@ class TrackSync(ct.EnumBase):
     Auto = 6
 
 
+class _TrackHeight(str):
+    raw_value: float
+
+    def __new__(cls, value: float) -> _TrackHeight:
+        height = super().__new__(cls, f"{int(value * 100)}%")
+        height.raw_value = value
+        return height
+
+    def __reduce__(self) -> tuple[type[_TrackHeight], tuple[float]]:
+        return (type(self), (self.raw_value,))
+
+
 class HeightAdapter(ct.Adapter[float, float, str, str]):
     def _decode(self, obj: float, *_: Any) -> str:
-        return str(int(obj * 100)) + "%"
+        return _TrackHeight(obj)
 
     def _encode(self, obj: str, *_: Any) -> float:
+        if isinstance(obj, _TrackHeight):
+            return obj.raw_value
         return int(obj[:-1]) / 100
 
 
@@ -435,7 +462,9 @@ class Arrangement(EventModel):
         patterns = {pattern.iid: pattern for pattern in self._kw["patterns"]}
 
         if ArrangementID.Playlist in self.events.ids:
-            pl_evt = cast(PlaylistEvent, self.events.first(ArrangementID.Playlist))
+            event = self.events.first(ArrangementID.Playlist)
+            if isinstance(event, PlaylistEvent):
+                pl_evt = event
 
         for track_idx, ed in enumerate(self.events.divide(TrackID.Data, *TrackID)):
             if pl_evt is None:
