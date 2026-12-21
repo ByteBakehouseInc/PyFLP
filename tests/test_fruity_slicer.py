@@ -74,7 +74,10 @@ def test_fruity_slicer_extended_strings(length: int):
     value["file_path"] = path_text
     value["slices"][0]["name"] = slice_text
     payload = FruitySlicerEvent.STRUCT.build(value, **event._kwds)
-    if length >= 255:
+    if length == 254:
+        assert b"\xfe" + path_text.encode() in payload
+        assert b"\xfe" + slice_text.encode() in payload
+    elif length >= 255:
         assert b"\xff" + length.to_bytes(4, "little") + path_text.encode() in payload
         assert b"\xff" + length.to_bytes(4, "little") + slice_text.encode() in payload
     parsed = FruitySlicerEvent(PluginID.Data, payload)
@@ -83,10 +86,11 @@ def test_fruity_slicer_extended_strings(length: int):
     assert FruitySlicerEvent.STRUCT.build(parsed.value, **parsed._kwds) == payload
 
 
-def test_fruity_slicer_non_utf8_strings_round_trip():
+@pytest.mark.parametrize("length", [10, 260])
+def test_fruity_slicer_non_utf8_strings_round_trip(length: int):
     event = _asset_event()
     value = copy.deepcopy(event.value)
-    raw = b"\xff\xfe-not-utf8"
+    raw = (b"\xff\xfe-not-utf8" * (length // 13 + 1))[:length]
     text = raw.decode("utf-8", errors="surrogateescape")
     value["file_path"] = text
     value["slices"][0]["name"] = text
