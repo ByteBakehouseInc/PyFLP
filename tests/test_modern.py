@@ -13,6 +13,7 @@ import pyflp
 from pyflp.arrangement import ChannelPLItem, PatternPLItem
 from pyflp.channel import Automation, Sampler
 from pyflp.exceptions import NoModelsFound
+from pyflp.mixer import MixerID, MixerParamsEvent
 from pyflp.plugin import FruityBalance, FruityNotebook2, FruitySoftClipper
 from pyflp.timemarker import TimeMarkerType
 
@@ -158,3 +159,34 @@ def test_fl25_features_mixer():
     for slot in slots[3:]:
         assert slot.name is None
         assert slot.plugin is None
+
+
+def test_fl25_mixer_volumes():
+    """Insert names say what was set in FL Studio, 12800 is 100%."""
+    inserts = list(pyflp.parse(ASSETS / "FL 25.2.5 mixer.flp").mixer)
+    assert [(insert.name, insert.volume) for insert in inserts[1:4]] == [
+        ("84 percent vol", 10814),
+        ("103 percent vol", 13242),
+        ("46 percent vol", 5846),
+    ]
+    # Inserts whose volume was left alone keep the default
+    assert [insert.volume for insert in inserts[4:8]] == [12800] * 4
+
+
+def test_fl25_mixer_slots():
+    inserts = {i.name: i for i in pyflp.parse(ASSETS / "FL 25.2.5 mixer.flp").mixer}
+    for name, enabled in (("distructor off", 0), ("distructor on", 1)):
+        slots = list(inserts[name])
+        assert slots[0].internal_name == "Distructor"
+        assert slots[0].enabled == enabled
+        # The empty slots after it are unaffected
+        assert [slot.enabled for slot in slots[1:]] == [1] * 9
+
+
+def test_fl25_mixer_params_targets():
+    project = pyflp.parse(ASSETS / "FL 25.2.5 mixer.flp")
+    event = project.mixer.events.first(MixerID.Params)
+    assert isinstance(event, MixerParamsEvent)
+    # Master and inserts 1-16; the trailing "current" block (target 949) is separate
+    assert sorted(event.items_) == list(range(17))
+    assert {item["channel_data"] >> 6 for item in event.others_} == {256, 949}
