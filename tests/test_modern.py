@@ -38,6 +38,17 @@ def test_fl25_empty_project():
     assert sum(len(list(track)) for track in arrangement.tracks) == 0
 
 
+def test_fl25_200_inserts():
+    mixer = pyflp.parse(ASSETS / "FL 25.2.5 200 inserts.flp").mixer
+    inserts = list(mixer)
+    # Master, 200 inserts and "current"
+    assert len(inserts) == len(mixer) == 202
+    assert mixer.max_inserts == 502
+    # Set to 125% and 69% in FL Studio, 12800 is 100%
+    volumes = {i: insert.volume for i, insert in enumerate(inserts[:201])}
+    assert {i: v for i, v in volumes.items() if v != 12800} == {150: 16000, 200: 8882}
+
+
 def test_fl25_features_channels():
     project = pyflp.parse(ASSETS / "FL 25.2.5 features.flp")
     assert str(project.version) == "25.2.5.5055"

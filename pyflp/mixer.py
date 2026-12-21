@@ -124,7 +124,7 @@ class MixerParamScope(enum.IntEnum):
     """Channel parameter (target ``0``-``127``). Not observed in any real file."""
 
     Mixer = 1
-    """Mixer insert parameter (target ``128``-``255`` up to FL 24, ``448``-``575`` in FL 25)."""
+    """Mixer insert parameter (target ``128``-``255`` up to FL 24, ``448``-``948`` in FL 25)."""
 
     Project = 2
     """Global project parameter (target ``256``-``383``; FL writes a single record at ``256``)."""
@@ -148,8 +148,8 @@ class MixerParamTarget(NamedTuple):
     """Slot index (``channel_data & 0x3F``, ``0``-``63``)."""
 
 
-_MIXER_TARGET_BASES: Final = (128, 448)
-"""Base target id of mixer insert parameters, per FL generation (FL <= 24, FL 25)."""
+_MIXER_TARGET_RANGES: Final = ((128, 255), (448, 948))
+"""First and last target id of mixer insert parameters, per FL generation (FL <= 24, FL 25)."""
 
 
 def decode_channel_data(channel_data: int) -> MixerParamTarget:
@@ -170,9 +170,9 @@ def decode_channel_data(channel_data: int) -> MixerParamTarget:
     """
     slot = channel_data & 0x3F
     target = channel_data >> 6
-    for base in _MIXER_TARGET_BASES:
-        if base <= target <= base + 127:
-            return MixerParamTarget(target, MixerParamScope.Mixer, target - base, slot)
+    for first, last in _MIXER_TARGET_RANGES:
+        if first <= target <= last:
+            return MixerParamTarget(target, MixerParamScope.Mixer, target - first, slot)
     if target <= 127:
         return MixerParamTarget(target, MixerParamScope.Channel, None, slot)
     if 256 <= target <= 383:
@@ -801,12 +801,13 @@ class Mixer(EventModel, ModelCollection[Insert]):
         * 4.0.0: 64
         * 9.0.0: 99 inserts, 105 in total.
         * 12.9.0: 125 + master + current.
+        * 25.0.0: 500 + master + current.
         """
         version = dataclasses.astuple(self._kw["version"])
         for k, v in self._MAX_INSERTS.items():
             if version <= k:
                 return v
-        return 127
+        return 127 if version < (25,) else 502
 
     @property
     def max_slots(self) -> int:
