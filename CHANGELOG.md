@@ -37,8 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   already decoded correctly but emitted an `Unknown marker` warning for every
   VST plugin.
 - Preserve exact raw `Track.height` float values across parse/save while still
-  exposing rounded percent strings (e.g. `0.9921875` displays `"99%"`);
-  assigning a new percent string writes that percent divided by 100.
+  exposing truncated integer percent strings (e.g. `0.9921875` displays
+  `"99%"`); assigning a new percent string writes that percent divided by 100.
 - Channels without a `ChannelID.GroupNum` event no longer raise `KeyError`
   while iterating `ChannelRack`.
 - FL Studio 24+ events that fail to decode (including `struct.error`, orphan

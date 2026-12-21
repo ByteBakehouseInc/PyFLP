@@ -124,6 +124,13 @@ class PlaylistEvent(ListEventBase):
             fl2025 = len(data) % 80 == 0 and len(data) % 60 != 0
             new = fl2025 or fl26 or not len(data) % 60
         super().__init__(id, data, new=new, fl2025=fl2025, fl26=fl26)
+        for record in self.value:
+            if (
+                record["pattern_base"] != 20480
+                or record["_u1"] != b"\x78\x00"
+                or record["_u2"] != b"\x40\x64\x80\x80"
+            ):
+                raise c.StreamError("Playlist records failed sentinel validation")
 
 
 @enum.unique

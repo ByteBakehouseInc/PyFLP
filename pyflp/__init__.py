@@ -57,7 +57,7 @@ from pyflp._events import (
     UnknownDataEvent,
 )
 from pyflp.arrangement import PlaylistEvent
-from pyflp.exceptions import HeaderCorrupted, VersionNotDetected
+from pyflp.exceptions import HeaderCorrupted, InvalidEventChunkSize, VersionNotDetected
 from pyflp.plugin import PluginID, VSTPluginEvent, get_event_by_internal_name
 from pyflp.project import VALID_PPQS, FileFormat, Project, ProjectID
 
@@ -197,7 +197,7 @@ def parse(file: pathlib.Path | str) -> Project:
                 event: AnyEvent = event_type(id, value, rec_size=rec_size)
             else:
                 event = event_type(id, value)
-        except (c.ConstructError, UnicodeError, struct.error):
+        except (c.ConstructError, UnicodeError, struct.error, InvalidEventChunkSize):
             if id == ProjectID.FLVersion:
                 raise
             if version[:1] < (24,) and event_type not in (VSTPluginEvent, PlaylistEvent):

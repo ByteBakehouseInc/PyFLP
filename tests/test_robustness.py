@@ -123,12 +123,30 @@ def _flags_event(flags: int) -> bytes:
     return bytes((PLAYLIST_FLAGS_ID,)) + flags.to_bytes(4, "little")
 
 
+def _playlist_record(rec_size: int, position: int = 0) -> bytes:
+    core = struct.pack(
+        "<IHHIHH2sH4sff",
+        position,
+        20480,
+        20481,
+        384,
+        499,
+        0,
+        b"\x78\x00",
+        0x40,
+        b"\x40\x64\x80\x80",
+        -1.0,
+        -1.0,
+    )
+    return core + bytes(rec_size - len(core))
+
+
 @pytest.mark.parametrize("version,flags,rec_size", [(21, 0, 60), (25, 0x2, 80), (26, 0xA, 88)])
 def test_playlist_record_sizes_from_version_and_flags(
     tmp_path: pathlib.Path, version: int, flags: int, rec_size: int
 ):
     path = tmp_path / f"playlist-{rec_size}.flp"
-    payload = bytes(rec_size * 2)
+    payload = _playlist_record(rec_size, 0) + _playlist_record(rec_size, 384)
     original = _write_project(
         path,
         version,
@@ -149,7 +167,7 @@ def test_variable_length_playlist_remains_raw(
     tmp_path: pathlib.Path, version: int, flags: int, rec_size: int
 ):
     path = tmp_path / f"playlist-variable-{rec_size}.flp"
-    payload = bytes(rec_size) + b"extra-clip-data"
+    payload = _playlist_record(rec_size) + b"extra-clip-data"
     original = _write_project(
         path,
         version,
@@ -169,6 +187,27 @@ def test_variable_length_playlist_remains_raw(
     assert path.read_bytes() == original
 
 
+def test_variable_length_playlist_multiple_of_record_size_remains_raw(tmp_path: pathlib.Path):
+    path = tmp_path / "playlist-variable-multiple.flp"
+    payload = b"".join(_playlist_record(80, i * 384) + bytes(16) for i in range(5))
+    assert len(payload) % 80 == 0
+    original = _write_project(
+        path,
+        25,
+        _flags_event(0x2),
+        bytes((ArrangementID.New, 0, 0)),
+        _framed(ArrangementID.Playlist, payload),
+        bytes((ArrangementsID.Current, 0, 0)),
+    )
+
+    project = pyflp.parse(path)
+    event = project.events.first(ArrangementID.Playlist)
+    assert isinstance(event, UnknownDataEvent)
+    assert event.value == payload
+    pyflp.save(project, path)
+    assert path.read_bytes() == original
+
+
 def test_truncated_timestamp_remains_raw(tmp_path: pathlib.Path):
     path = tmp_path / "timestamp.flp"
     payload = b"\x01\x02"
@@ -177,6 +216,8 @@ def test_truncated_timestamp_remains_raw(tmp_path: pathlib.Path):
     event = project.events.first(ProjectID.Timestamp)
     assert isinstance(event, UnknownDataEvent)
     assert event.value == payload
+    assert project.created_on is None
+    assert project.time_spent is None
     pyflp.save(project, path)
     assert path.read_bytes() == original
 
