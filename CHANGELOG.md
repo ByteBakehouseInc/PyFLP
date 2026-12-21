@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unknown markers, `FourCC` plugins, missing/duplicate GUID or State fields,
   or malformed state). `VSTPlugin.state` remains the complete opaque wrapper
   field.
+- `FruitySlicer` plugin model for Fruity Slicer presets (`bpm`, `pitch_shift`,
+  `time_stretch`, `stretching_method`, fades, `file_path`, `slices`, and
+  playback/view options), ported from upstream PR #158 by @ashduino101.
 
 ### Fixed
 
@@ -44,6 +47,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Accept VST wrapper markers 6 and 9 in the warning allowlist; validate the
   full 32-bit wrapper marker instead of only its low byte, and avoid an
   `IndexError` on empty plugin payloads.
+- Preserve exact raw `Track.height` float values across parse/save while still
+  exposing truncated integer percent strings (e.g. `0.9921875` displays
+  `"99%"`); assigning a new percent string writes that percent divided by 100.
+- Channels without a `ChannelID.GroupNum` event no longer raise `KeyError`
+  while iterating `ChannelRack`.
+- FL Studio 24+ events that fail to decode (including `struct.error`, orphan
+  UTF-16 surrogates, malformed playlist payloads and truncated/empty VST
+  wrapper data) are preserved as raw `UnknownDataEvent` bytes instead of
+  aborting the parse or losing bytes on save. Playlist payloads whose length
+  does not match any fixed record size are also kept raw on every version (the
+  arrangement opens with no clips derived from that event). Other malformed
+  legacy (< 24) structured events remain strict. `surrogatepass` applies on all
+  versions.
+- Negative and stepped slices work on model collections such as
+  `Arrangements` and `Patterns`.
+- Mixer inserts with more than one loaded effect slot parse every slot again:
+  plugin events precede their slot index event, so slot chunks are now yielded
+  at each slot index instead of merging the next slot's plugin into the
+  previous one (previously only the first effect was read and later effects
+  shifted by a slot).
 
 ## [2.3.2] - 2026-12-19
 

@@ -4,7 +4,7 @@ from typing import cast
 
 import pytest
 
-from pyflp._events import RGBA
+from pyflp._events import RGBA, EventTree, IndexedEvent, U16Event, UnicodeEvent
 from pyflp.exceptions import PropertyCannotBeSet
 from pyflp.mixer import (
     Insert,
@@ -14,8 +14,10 @@ from pyflp.mixer import (
     MixerParamScope,
     MixerParamTarget,
     MixerParamsEvent,
+    SlotID,
     decode_channel_data,
 )
+from pyflp.plugin import FruityNotebook2, PluginID
 
 from .conftest import get_model
 
@@ -309,3 +311,50 @@ def test_insert_eq_size_and_repr():
     eq = get_insert("post-eq.fst").eq
     assert eq.size > 0
     assert repr(eq).startswith("InsertEQ(")
+
+
+def test_effects_bypassed_preset_slot_zero():
+    slots = list(get_insert("effects-bypassed.fst"))
+    assert len(slots) == 10
+    assert slots[0].index == 256
+    assert slots[0].name == "IGNORE\u2006ME"
+    assert slots[0].internal_name == "Fruity NoteBook 2"
+    assert isinstance(slots[0].plugin, FruityNotebook2)
+    assert slots[0].enabled == 1
+    assert slots[0].mix == 0
+
+
+def test_fl20_multi_effect_inserts(inserts: tuple[Insert, ...]):
+    assert inserts[19].name == "Plugin Test"
+    assert [s.internal_name for s in inserts[19]][:7] == [
+        "Fruity Balance",
+        "Fruity Fast Dist",
+        "Fruity Send",
+        "Fruity Soft Clipper",
+        "Fruity Stereo Enhancer",
+        "Soundgoodizer",
+        "Fruity Wrapper",
+    ]
+    assert inserts[20].name == "Effect slots"
+    assert [s.name for s in inserts[20]][:2] == ["Colored", "Iconified"]
+    assert [s.internal_name for s in inserts[20]][:2] == [
+        "Fruity NoteBook 2",
+        "Fruity NoteBook 2",
+    ]
+
+
+def test_trailing_plugin_chunk():
+    tree = EventTree(
+        init=[
+            IndexedEvent(0, U16Event(SlotID.Index, (0).to_bytes(2, "little"))),
+            IndexedEvent(
+                1,
+                UnicodeEvent(PluginID.InternalName, "Fruity Balance".encode("utf-16-le")),
+            ),
+        ]
+    )
+    insert = Insert(tree, iid=0, max_slots=10)
+    slots = list(insert)
+    assert len(slots) == len(insert) == 2
+    assert slots[0].index == 0
+    assert slots[1].internal_name == "Fruity Balance"

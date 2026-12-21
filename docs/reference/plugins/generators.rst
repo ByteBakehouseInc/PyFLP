@@ -5,3 +5,6 @@ Generators
 
 .. autoclass:: BooBass
    :members:
+
+.. autoclass:: FruitySlicer
+   :members:

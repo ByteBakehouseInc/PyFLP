@@ -42,7 +42,7 @@ from pyflp._events import (
 )
 from pyflp._models import EventModel, ItemModel, ModelCollection, ModelReprMixin, supports_slice
 from pyflp.exceptions import ModelNotFound, NoModelsFound, PropertyCannotBeSet
-from pyflp.plugin import BooBass, FruitKick, Plucked, PluginID, PluginProp, VSTPlugin
+from pyflp.plugin import BooBass, FruitKick, FruitySlicer, Plucked, PluginID, PluginProp, VSTPlugin
 from pyflp.types import RGBA, MusicalTime
 
 __all__ = [
@@ -1466,7 +1466,7 @@ class _SamplerInstrument(Channel):
 class Instrument(_SamplerInstrument):
     """Represents a native or a 3rd party plugin loaded in a channel."""
 
-    plugin = PluginProp(VSTPlugin, BooBass, FruitKick, Plucked)
+    plugin = PluginProp(VSTPlugin, BooBass, FruitKick, FruitySlicer, Plucked)
     """The plugin loaded into the channel."""
 
 
@@ -1589,7 +1589,7 @@ class ChannelRack(EventModel, ModelCollection[Channel]):
         for et in self.events.divide(ChannelID.New, *ChannelID, *PluginID):
             iid = et.first(ChannelID.New).value
             typ = et.first(ChannelID.Type).value
-            groupnum = et.first(ChannelID.GroupNum).value
+            groupnum = et.first(ChannelID.GroupNum).value if ChannelID.GroupNum in et else -1
 
             ct = Channel  # prevent type error and logic failure below
             if typ == ChannelType.Automation:

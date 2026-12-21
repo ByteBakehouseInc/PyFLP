@@ -240,8 +240,9 @@ class Project(EventModel):
         Located at the bottom of :menuselection:`Options --> &Project info` page.
         """
         if ProjectID.Timestamp in self.events.ids:
-            event = cast(TimestampEvent, self.events.first(ProjectID.Timestamp))
-            return _DELPHI_EPOCH + datetime.timedelta(days=event["created_on"])
+            event = self.events.first(ProjectID.Timestamp)
+            if isinstance(event, TimestampEvent):
+                return _DELPHI_EPOCH + datetime.timedelta(days=event["created_on"])
 
     format = KWProp[FileFormat]()
     """Internal format marker used by FL Studio to distinguish between types."""
@@ -489,8 +490,9 @@ class Project(EventModel):
         Located at the bottom of :menuselection:`Options --> &Project info` page.
         """
         if ProjectID.Timestamp in self.events.ids:
-            event = cast(TimestampEvent, self.events.first(ProjectID.Timestamp))
-            return datetime.timedelta(days=event["time_spent"])
+            event = self.events.first(ProjectID.Timestamp)
+            if isinstance(event, TimestampEvent):
+                return datetime.timedelta(days=event["time_spent"])
 
     url = EventProp[str](ProjectID.Url)
     """:menuselection:`Options --> &Project info --> Web link`."""
