@@ -548,6 +548,11 @@ class Insert(EventModel, ModelCollection[Slot]):
                 )
                 chunk = []
                 slot_idx += 1
+        if chunk:
+            yield Slot(
+                EventTree(self.events, chunk),
+                params=params.slots.get(slot_idx) if params is not None else None,
+            )
 
     def __len__(self) -> int:
         try:
