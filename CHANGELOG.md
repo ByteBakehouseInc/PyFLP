@@ -36,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Accept VST wrapper marker 11 (written by FL Studio 24.1 projects), which was
   already decoded correctly but emitted an `Unknown marker` warning for every
   VST plugin.
+- Mixer inserts with more than one loaded effect slot parse every slot again:
+  plugin events precede their slot index event, so slot chunks are now yielded
+  at each slot index instead of merging the next slot's plugin into the
+  previous one (previously only the first effect was read and later effects
+  shifted by a slot).
 
 ## [2.3.2] - 2026-12-19
 

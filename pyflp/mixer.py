@@ -531,8 +531,23 @@ class Insert(EventModel, ModelCollection[Slot]):
         # FL 25 encodes mixer params differently and not every insert gets an entry
         # (see the issue tracker); slots without params still iterate, with empty params.
         params = self._kw.get("params")
-        for idx, ed in enumerate(self.events.divide(SlotID.Index, *SlotID, *PluginID)):
-            yield Slot(ed, params=params.slots.get(idx) if params is not None else None)
+        ids = (*SlotID, *PluginID)
+        # Plugin events precede the slot index event, so a slot's chunk starts at the
+        # previous slot index and ends at its own; EventTree.divide yields at the
+        # separator before adding it, which shifts/merges multi-effect slots.
+        chunk = []
+        slot_idx = 0
+        for ie in self.events.lst:
+            if ie.e.id not in ids:
+                continue
+            chunk.append(ie)
+            if ie.e.id == SlotID.Index:
+                yield Slot(
+                    EventTree(self.events, chunk),
+                    params=params.slots.get(slot_idx) if params is not None else None,
+                )
+                chunk = []
+                slot_idx += 1
 
     def __len__(self) -> int:
         try:
