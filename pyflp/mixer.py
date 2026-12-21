@@ -531,14 +531,33 @@ class Insert(EventModel, ModelCollection[Slot]):
         # FL 25 encodes mixer params differently and not every insert gets an entry
         # (see the issue tracker); slots without params still iterate, with empty params.
         params = self._kw.get("params")
-        for idx, ed in enumerate(self.events.divide(SlotID.Index, *SlotID, *PluginID)):
-            yield Slot(ed, params=params.slots.get(idx) if params is not None else None)
+        ids = (*SlotID, *PluginID)
+        # Plugin events precede the slot index event, so a slot's chunk starts at the
+        # previous slot index and ends at its own; EventTree.divide yields at the
+        # separator before adding it, which shifts/merges multi-effect slots.
+        # params.slots is keyed by position (0..9), not the raw SlotID.Index value:
+        # some files (effects-bypassed.fst) store 256 for the first slot.
+        chunk = []
+        slot_idx = 0
+        for ie in self.events.lst:
+            if ie.e.id not in ids:
+                continue
+            chunk.append(ie)
+            if ie.e.id == SlotID.Index:
+                yield Slot(
+                    EventTree(self.events, chunk),
+                    params=params.slots.get(slot_idx) if params is not None else None,
+                )
+                chunk = []
+                slot_idx += 1
+        if chunk:
+            yield Slot(
+                EventTree(self.events, chunk),
+                params=params.slots.get(slot_idx) if params is not None else None,
+            )
 
     def __len__(self) -> int:
-        try:
-            return self.events.count(SlotID.Index)
-        except KeyError:
-            return len(list(self))
+        return sum(1 for _ in self)
 
     bypassed = FlagProp(_InsertFlags.EnableEffects, InsertID.Flags, inverted=True)
     """Whether all slots are bypassed."""
