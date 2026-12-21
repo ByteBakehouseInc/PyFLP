@@ -16,7 +16,9 @@
 from __future__ import annotations
 
 import enum
+import struct
 import warnings
+from dataclasses import dataclass
 from typing import Any, ClassVar, Dict, Generic, Literal, Protocol, TypeVar, cast, runtime_checkable
 
 import construct as c
@@ -53,6 +55,7 @@ __all__ = [
     "PluginID",
     "PluginIOInfo",
     "Soundgoodizer",
+    "VST3State",
     "VSTPlugin",
 ]
 
@@ -297,6 +300,8 @@ class _VSTFlags2(enum.IntFlag):
 
 
 class VSTPluginEvent(StructEventBase):
+    _KNOWN_MARKERS = (6, 8, 9, 10, 11, 12)
+
     _MIDIStruct = c.Struct(
         "input" / c.Optional(c.Int32sl),  # 4
         "output" / c.Optional(c.Int32sl),  # 8
@@ -342,9 +347,10 @@ class VSTPluginEvent(StructEventBase):
     ).compile()
 
     def __init__(self, id: Any, data: bytearray) -> None:
-        if data[0] not in (8, 10, 11, 12):
+        marker = int.from_bytes(data[:4], "little")
+        if len(data) >= 4 and marker not in self._KNOWN_MARKERS:
             warnings.warn(
-                f"VSTPluginEvent: Unknown marker {data[0]} detected. "
+                f"VSTPluginEvent: Unknown marker {marker} detected. "
                 "Open an issue at https://github.com/ByteBakehouseInc/PyFLP/issues "
                 "if you are seeing this!",
                 RuntimeWarning,
@@ -534,6 +540,48 @@ class _VSTFlagProp(_VSTPluginProp[bool]):
 class PluginIOInfo(EventModel):
     mixer_offset = StructProp[int]()
     flags = StructProp[int]()
+
+
+@dataclass(frozen=True)
+class VST3State:
+    """Opaque VST3 component and optional controller streams saved by FL Studio."""
+
+    component: bytes
+    """Saved processing state."""
+
+    controller: bytes | None
+    """Saved controller state, or ``None`` if the wrapper has no controller record."""
+
+
+_VST3_STATE_RECORD = struct.Struct("<IQ")
+
+
+def _decode_vst3_state(state: bytes) -> VST3State | None:
+    # FLP field 53 layout documented by cyroz1/fl-studio-rust, src/vst3.rs.
+    if not state.startswith(b"\x01\x00\x00\x00"):
+        return None
+
+    component = controller = None
+    offset = 4
+    while offset < len(state):
+        if len(state) - offset < _VST3_STATE_RECORD.size:
+            return None
+        record_id, size = _VST3_STATE_RECORD.unpack_from(state, offset)
+        start = offset + _VST3_STATE_RECORD.size
+        offset = start + size
+        if offset > len(state):
+            return None
+
+        if record_id == 3:
+            if component is not None:
+                return None
+            component = state[start:offset]
+        elif record_id == 4:
+            if controller is not None:
+                return None
+            controller = state[start:offset]
+
+    return None if component is None else VST3State(component, controller)
 
 
 class VSTPlugin(_PluginBase[VSTPluginEvent], _IPlugin):
@@ -736,7 +784,36 @@ class VSTPlugin(_PluginBase[VSTPluginEvent], _IPlugin):
     """The absolute path to the plugin binary."""
 
     state = _VSTPluginProp[bytes](_VSTPluginEventID.State)
-    """Plugin specific preset data blob."""
+    """Opaque wrapper state field, including the nested record headers for VST3."""
+
+    @property
+    def vst3_state(self) -> VST3State | None:
+        """Saved VST3 streams, or ``None`` for absent, unsupported, or malformed state.
+
+        This does not modify :attr:`state` or load the plugin.
+        """
+        event = self.events.first(PluginID.Data)
+        if (
+            not isinstance(event, VSTPluginEvent)
+            or event["type"] not in VSTPluginEvent._KNOWN_MARKERS
+        ):
+            return None
+
+        state = guid = None
+        for field in event["events"]:
+            field_id, data = field["id"], field["data"]
+            if field_id == _VSTPluginEventID.FourCC:
+                return None
+            if field_id == _VSTPluginEventID.GUID:
+                if guid is not None or len(data) != 16:
+                    return None
+                guid = data
+            elif field_id == _VSTPluginEventID.State:
+                if state is not None:
+                    return None
+                state = data
+
+        return None if guid is None or state is None else _decode_vst3_state(state)
 
     vendor = _VSTPluginProp[str](_VSTPluginEventID.Vendor)
     """Plugin developer (vendor) name."""

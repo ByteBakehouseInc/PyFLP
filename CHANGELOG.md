@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `MixerParamsEvent.others_` holds records whose target is not a mixer insert
   (the project record at target 256 and FL 25's extra 32-record block at target
   949). They stay in `event.data` and serialise back unchanged.
+- `VST3State` and `VSTPlugin.vst3_state` expose the VST3 component and optional
+  controller streams saved by FL Studio (opaque bytes; `None` for VST2 or
+  malformed state). `VSTPlugin.state` remains the complete opaque wrapper field.
 
 ### Fixed
 
@@ -36,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Accept VST wrapper marker 11 (written by FL Studio 24.1 projects), which was
   already decoded correctly but emitted an `Unknown marker` warning for every
   VST plugin.
+- Accept VST wrapper markers 6 and 9 in the warning allowlist; validate the
+  full 32-bit wrapper marker instead of only its low byte, and avoid an
+  `IndexError` on empty plugin payloads.
 
 ## [2.3.2] - 2026-12-19
 
