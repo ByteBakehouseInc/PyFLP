@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pyflp._events import RGBA
-from pyflp.pattern import Pattern, PatternID, Patterns
+from pyflp.pattern import ControllerEvent, Pattern, PatternID, Patterns
 
 from .conftest import get_model
 
@@ -78,6 +78,27 @@ def test_note_position():
 
 def test_note_rack_channel():
     assert {n.rack_channel for n in get_notes("multi-channel.flp")} == {0, 1}
+
+
+def test_controller_values():
+    """FL 25.2.5 project with volume (pattern 1) and panning events for the first channel."""
+    volume, pan = get_model("patterns/channel-events.flp", Patterns)
+    # Around -5, -17, -9 and -23 dB in FL Studio
+    assert [(c.position, c.value) for c in volume.controllers] == [
+        (0, 9778),
+        (432, 4267),
+        (912, 7822),
+        (1104, 2667),
+    ]
+    assert [c.value for c in pan.controllers] == [8000, 7822, 2667, 10667, 3378, 8889, 1244]
+
+
+def test_controller_value_setter_roundtrip():
+    data = bytes.fromhex("00000000" "00000000" "32260000")  # channel 1 volume, 9778
+    event = ControllerEvent(PatternID.Controllers, data)
+    assert bytes(event).endswith(data)
+    event[0]["value"] = 12800
+    assert bytes(event).endswith(data[:8] + (12800).to_bytes(4, "little"))
 
 
 def test_note_release():

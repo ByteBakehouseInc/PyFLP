@@ -62,6 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   arrangement opens with no clips derived from that event). Other malformed
   legacy (< 24) structured events remain strict. `surrogatepass` applies on all
   versions.
+- `Controller.value` is read as the integer FL Studio stores instead of a float,
+  which returned values close to zero (e.g. `1.37e-41` instead of `9778`).
 - Negative and stepped slices work on model collections such as
   `Arrangements` and `Patterns`.
 - Mixer inserts with more than one loaded effect slot parse every slot again:

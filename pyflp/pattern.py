@@ -54,7 +54,7 @@ class ControllerEvent(ListEventBase):
             "_u2" / c.Byte,  # 6
             "channel" / c.Int8ul,  # 7
             "_flags" / c.Int8ul,  # 8
-            "value" / c.Float32l,  # 12
+            "value" / c.Int32sl,  # 12
         )
     )
 
@@ -228,7 +228,11 @@ class Controller(ItemModel[ControllerEvent], ModelReprMixin):
     """Corresponds to the containing channel's :attr:`Channel.iid`."""
 
     position = StructProp[int]()
-    value = StructProp[float]()
+    value = StructProp[int]()
+    """Raw value on the target's own scale.
+
+    e.g. ``12800`` is 100% for volumes and ``6400`` is centered for panning.
+    """
 
 
 class Pattern(EventModel):
