@@ -185,6 +185,26 @@ class FruitySendEvent(StructEventBase):
     ).compile()
 
 
+def _extended_string():
+    """Length-prefixed UTF-8 string using a byte, or ``0xFF`` + u32 for >= 255 bytes."""
+
+    def decode(obj, *_):
+        return obj["_data"].decode("utf-8", errors="surrogateescape")
+
+    def encode(obj, *_):
+        data = obj.encode("utf-8", errors="surrogateescape")
+        if len(data) < 0xFF:
+            return {"_short": len(data), "_long": None, "_data": data}
+        return {"_short": 0xFF, "_long": len(data), "_data": data}
+
+    inner = c.Struct(
+        "_short" / c.Int8ul,
+        "_long" / c.If(c.this._short == 0xFF, c.Int32ul),
+        "_data" / c.Bytes(lambda ctx: ctx._long if ctx._short == 0xFF else ctx._short),
+    )
+    return c.ExprAdapter(inner, decode, encode)
+
+
 class FruitySlicerEvent(StructEventBase):
     STRUCT = c.Struct(
         "_u1" / c.Bytes(8),
@@ -205,12 +225,12 @@ class FruitySlicerEvent(StructEventBase):
         ),
         "fade_in" / c.Int32ul,
         "fade_out" / c.Int32ul,
-        "file_path" / c.PascalString(c.Int8ul, "utf-8"),
+        "file_path" / _extended_string(),
         "slices"
         / c.PrefixedArray(
             c.Int32ul,
             c.Struct(
-                "name" / c.PascalString(c.Int8ul, "utf-8"),  # TODO: This is a special format
+                "name" / _extended_string(),
                 "sample_offset" / c.Int32ul,
                 "key" / c.Int32sl,
                 "_u1" / c.Float32l,
@@ -1137,7 +1157,7 @@ class FruitySlicer(_PluginBase[FruitySlicerEvent], _IPlugin, ModelReprMixin):
     """Whether to highlight the slices as they are played."""
 
     start_note = _NativePluginProp[int]()
-    """The MIDI note for slicing to start on. Default 60."""
+    """The MIDI note for slicing to start on."""
 
     play_to_end = _NativePluginProp[bool]()
     """Whether to play slices to the end of the sample."""
