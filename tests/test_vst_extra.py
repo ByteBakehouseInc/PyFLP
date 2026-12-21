@@ -8,6 +8,7 @@ import construct as c
 import pytest
 
 import pyflp
+from pyflp._events import EventTree
 from pyflp.channel import ChannelID, ChannelType, Instrument
 from pyflp.plugin import PluginID, VST3State, VSTPlugin, VSTPluginEvent
 from pyflp.project import FileFormat, ProjectID
@@ -152,3 +153,81 @@ def test_unknown_vst_marker_checks_all_four_bytes(tmp_path: pathlib.Path):
 def test_empty_vst_payload_does_not_raise_index_error():
     with pytest.raises((c.ConstructError, struct.error)):
         VSTPluginEvent(PluginID.Data, bytearray())
+
+
+def test_vst3_state_controller_defaults_to_none():
+    assert VST3State(b"component") == VST3State(b"component", None)
+
+
+def test_vst3_state_without_data_event_returns_none():
+    assert VSTPlugin(EventTree()).vst3_state is None
+
+
+def test_truncated_vst_wrapper_raises_construct_error():
+    wrapper = struct.pack("<I", 12) + _vst_record(54, b"Test") + _vst_record(53, b"state")[:-1]
+    with pytest.raises((c.ConstructError, struct.error)):
+        VSTPluginEvent(PluginID.Data, bytearray(wrapper))
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        [_vst_record(53, struct.pack("<I", 1) + _vst_record(3, b"patch"))],
+        [_vst_record(52, bytes(15)), _vst_record(53, struct.pack("<I", 1) + _vst_record(3, b"p"))],
+        [
+            _vst_record(52, bytes(16)),
+            _vst_record(52, bytes(16)),
+            _vst_record(53, struct.pack("<I", 1) + _vst_record(3, b"p")),
+        ],
+        [_vst_record(52, bytes(16))],
+        [
+            _vst_record(52, bytes(16)),
+            _vst_record(53, struct.pack("<I", 1) + _vst_record(3, b"p")),
+            _vst_record(53, struct.pack("<I", 1) + _vst_record(3, b"q")),
+        ],
+        [
+            _vst_record(51, b"VST3"),
+            _vst_record(52, bytes(16)),
+            _vst_record(53, struct.pack("<I", 1) + _vst_record(3, b"patch")),
+        ],
+    ],
+)
+def test_vst3_state_rejection_branches(tmp_path: pathlib.Path, fields: list[bytes]):
+    path = tmp_path / "rejected-state.flp"
+    wrapper = struct.pack("<I", 12) + b"".join(fields)
+    original = _write_vst_project(path, 26, wrapper)
+    project = pyflp.parse(path)
+    plugin = next(iter(project.channels)).plugin
+    assert isinstance(plugin, VSTPlugin)
+    assert plugin.vst3_state is None
+    pyflp.save(project, path)
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("state", [b"", b"\x01\x02\x03", b"\x02\x00\x00\x00" + _vst_record(3, b"p")])
+def test_vst3_state_requires_magic(tmp_path: pathlib.Path, state: bytes):
+    path = tmp_path / "bad-magic.flp"
+    wrapper = struct.pack("<I", 12) + _vst_record(52, bytes(16)) + _vst_record(53, state)
+    original = _write_vst_project(path, 26, wrapper)
+    project = pyflp.parse(path)
+    plugin = next(iter(project.channels)).plugin
+    assert isinstance(plugin, VSTPlugin)
+    assert plugin.vst3_state is None
+    assert plugin.state == state
+    pyflp.save(project, path)
+    assert path.read_bytes() == original
+
+
+def test_vst3_state_unknown_marker_returns_none(tmp_path: pathlib.Path):
+    path = tmp_path / "marker-7.flp"
+    state = struct.pack("<I", 1) + _vst_record(3, b"patch")
+    wrapper = struct.pack("<I", 7) + _vst_record(52, bytes(16)) + _vst_record(53, state)
+    original = _write_vst_project(path, 26, wrapper)
+    with pytest.warns(RuntimeWarning, match="Unknown marker 7"):
+        project = pyflp.parse(path)
+    plugin = next(iter(project.channels)).plugin
+    assert isinstance(plugin, VSTPlugin)
+    assert plugin.vst3_state is None
+    assert plugin.state == state
+    pyflp.save(project, path)
+    assert path.read_bytes() == original

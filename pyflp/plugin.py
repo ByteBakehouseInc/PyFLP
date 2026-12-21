@@ -344,18 +344,21 @@ class VSTPluginEvent(StructEventBase):
                 ),
             ),
         ),
+        # GreedyRange also stops on a failed record; do not silently lose its bytes.
+        c.Terminated,
     ).compile()
 
     def __init__(self, id: Any, data: bytearray) -> None:
-        marker = int.from_bytes(data[:4], "little")
-        if len(data) >= 4 and marker not in self._KNOWN_MARKERS:
-            warnings.warn(
-                f"VSTPluginEvent: Unknown marker {marker} detected. "
-                "Open an issue at https://github.com/ByteBakehouseInc/PyFLP/issues "
-                "if you are seeing this!",
-                RuntimeWarning,
-                stacklevel=3,
-            )
+        if len(data) >= 4:
+            marker = int.from_bytes(data[:4], "little")
+            if marker not in self._KNOWN_MARKERS:
+                warnings.warn(
+                    f"VSTPluginEvent: Unknown marker {marker} detected. "
+                    "Open an issue at https://github.com/ByteBakehouseInc/PyFLP/issues "
+                    "if you are seeing this!",
+                    RuntimeWarning,
+                    stacklevel=3,
+                )
         super().__init__(id, data)
 
 
@@ -549,7 +552,7 @@ class VST3State:
     component: bytes
     """Saved processing state."""
 
-    controller: bytes | None
+    controller: bytes | None = None
     """Saved controller state, or ``None`` if the wrapper has no controller record."""
 
 
@@ -792,7 +795,7 @@ class VSTPlugin(_PluginBase[VSTPluginEvent], _IPlugin):
 
         This does not modify :attr:`state` or load the plugin.
         """
-        event = self.events.first(PluginID.Data)
+        event = next(self.events.get(PluginID.Data), None)
         if (
             not isinstance(event, VSTPluginEvent)
             or event["type"] not in VSTPluginEvent._KNOWN_MARKERS

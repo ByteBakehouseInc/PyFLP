@@ -21,8 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (the project record at target 256 and FL 25's extra 32-record block at target
   949). They stay in `event.data` and serialise back unchanged.
 - `VST3State` and `VSTPlugin.vst3_state` expose the VST3 component and optional
-  controller streams saved by FL Studio (opaque bytes; `None` for VST2 or
-  malformed state). `VSTPlugin.state` remains the complete opaque wrapper field.
+  controller streams saved by FL Studio (opaque bytes; `None` for VST2,
+  unknown markers, `FourCC` plugins, missing/duplicate GUID or State fields,
+  or malformed state). `VSTPlugin.state` remains the complete opaque wrapper
+  field.
 
 ### Fixed
 
