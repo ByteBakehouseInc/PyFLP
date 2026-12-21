@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `MixerParamsEvent.others_` holds records whose target is not a mixer insert
   (the project record at target 256 and FL 25's extra 32-record block at target
   949). They stay in `event.data` and serialise back unchanged.
+- `VST3State` and `VSTPlugin.vst3_state` expose the VST3 component and optional
+  controller streams saved by FL Studio (opaque bytes; `None` for VST2,
+  unknown markers, `FourCC` plugins, missing/duplicate GUID or State fields,
+  or malformed state). `VSTPlugin.state` remains the complete opaque wrapper
+  field.
 - `FruitySlicer` plugin model for Fruity Slicer presets (`bpm`, `pitch_shift`,
   `time_stretch`, `stretching_method`, fades, `file_path`, `slices`, and
   playback/view options), ported from upstream PR #158 by @ashduino101.
@@ -39,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Accept VST wrapper marker 11 (written by FL Studio 24.1 projects), which was
   already decoded correctly but emitted an `Unknown marker` warning for every
   VST plugin.
+- Accept VST wrapper markers 6 and 9 in the warning allowlist; validate the
+  full 32-bit wrapper marker instead of only its low byte, and avoid an
+  `IndexError` on empty plugin payloads.
 - Preserve exact raw `Track.height` float values across parse/save while still
   exposing truncated integer percent strings (e.g. `0.9921875` displays
   `"99%"`); assigning a new percent string writes that percent divided by 100.
