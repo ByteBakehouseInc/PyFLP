@@ -14,9 +14,23 @@
 .. autoclass:: Mixer
    :members:
 
+Mixer parameters
+----------------
+
+.. autoclass:: MixerParamsEvent
+   :members:
+
+.. autoclass:: MixerParamTarget
+
+.. autofunction:: decode_channel_data
+
 Enums
 -----
 
 .. autoclass:: MixerID
+   :members:
+   :member-order: bysource
+
+.. autoclass:: MixerParamScope
    :members:
    :member-order: bysource

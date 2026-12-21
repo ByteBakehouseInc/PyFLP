@@ -8,6 +8,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `MixerParamScope`, `MixerParamTarget` and `decode_channel_data()` decode the
+  `channel_data` of `MixerParamsEvent` records as a 10-bit target id and a slot,
+  classifying the target as channel, mixer insert, project or unknown. Up to
+  FL Studio 24 the target is `(type << 7) | insert`; FL Studio 25 writes mixer
+  inserts at base 448 instead of 128.
+- `MixerParamsEvent.others_` holds records whose target is not a mixer insert
+  (the project record at target 256 and FL 25's extra 32-record block at target
+  949). They stay in `event.data` and serialise back unchanged.
+
+### Fixed
+
+- `MixerParamsEvent` only files mixer-insert records into `items_`: the project
+  record no longer shows up as insert 0 slot 0 enabled, and FL 25 projects get
+  their volume, pan, stereo separation, EQ, routing and slot parameters on the
+  right inserts (previously none, or the wrong ones, received them).
+- Inserts without parameters (the last insert in FL 25 projects, or a bare
+  `Insert`) return `None` from parameter properties, an empty `routes` iterator
+  and an `InsertEQ` with `None` bands instead of raising `KeyError`.
+- `Slot.enabled` and `Slot.mix` read and write slot parameters instead of raising
+  `AttributeError`; `InsertEQ.size` no longer raises `KeyError` when an
+  `InsertEQ` is repr()ed.
+
 ## [2.3.2] - 2026-12-19
 
 ### Changed

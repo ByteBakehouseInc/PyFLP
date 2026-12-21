@@ -2,8 +2,20 @@ from __future__ import annotations
 
 from typing import cast
 
+import pytest
+
 from pyflp._events import RGBA
-from pyflp.mixer import Insert, InsertDock, Mixer, MixerID, MixerParamsEvent
+from pyflp.exceptions import PropertyCannotBeSet
+from pyflp.mixer import (
+    Insert,
+    InsertDock,
+    Mixer,
+    MixerID,
+    MixerParamScope,
+    MixerParamTarget,
+    MixerParamsEvent,
+    decode_channel_data,
+)
 
 from .conftest import get_model
 
@@ -94,3 +106,206 @@ def test_insert_without_params_iterates_slots(inserts: tuple[Insert, ...]):
     # FL 25 projects can have inserts with no entry in the mixer params event.
     bare = Insert(inserts[1].events, iid=0, max_slots=10)
     assert len(list(bare)) == len(list(inserts[1]))
+
+
+# --- Issue #193: MixerParamsEvent channel_data decoding ---------------------
+
+
+def _record(param_id: int, channel_data: int, msg: int = 0, kind: int = 31) -> bytes:
+    return (
+        b"\0\0\0\0"
+        + bytes((param_id, kind))
+        + channel_data.to_bytes(2, "little")
+        + msg.to_bytes(4, "little", signed=True)
+    )
+
+
+def _event(*records: bytes) -> MixerParamsEvent:
+    return MixerParamsEvent(MixerID.Params, b"".join(records))
+
+
+@pytest.mark.parametrize(
+    ("channel_data", "expected"),
+    [
+        (0, MixerParamTarget(0, MixerParamScope.Channel, None, 0)),
+        (63, MixerParamTarget(0, MixerParamScope.Channel, None, 63)),
+        (127 << 6, MixerParamTarget(127, MixerParamScope.Channel, None, 0)),
+        (128 << 6, MixerParamTarget(128, MixerParamScope.Mixer, 0, 0)),
+        ((128 << 6) | 1, MixerParamTarget(128, MixerParamScope.Mixer, 0, 1)),
+        ((255 << 6) | 63, MixerParamTarget(255, MixerParamScope.Mixer, 127, 63)),
+        (256 << 6, MixerParamTarget(256, MixerParamScope.Project, None, 0)),
+        ((383 << 6) | 63, MixerParamTarget(383, MixerParamScope.Project, None, 63)),
+        (384 << 6, MixerParamTarget(384, MixerParamScope.Unknown, None, 0)),
+        (447 << 6, MixerParamTarget(447, MixerParamScope.Unknown, None, 0)),
+        (448 << 6, MixerParamTarget(448, MixerParamScope.Mixer, 0, 0)),
+        ((575 << 6) | 63, MixerParamTarget(575, MixerParamScope.Mixer, 127, 63)),
+        (576 << 6, MixerParamTarget(576, MixerParamScope.Unknown, None, 0)),
+        (949 << 6, MixerParamTarget(949, MixerParamScope.Unknown, None, 0)),
+        (0xFFFF, MixerParamTarget(1023, MixerParamScope.Unknown, None, 63)),
+    ],
+)
+def test_decode_channel_data(channel_data: int, expected: MixerParamTarget):
+    assert decode_channel_data(channel_data) == expected
+
+
+def test_decode_channel_data_issue_193_encoder():
+    for insert in (0, 1, 63, 126, 127):
+        for slot in (0, 5, 63):
+            mixer = ((insert & 0x7F) << 6) | (slot & 0x3F) | (1 << 13)
+            assert decode_channel_data(mixer) == MixerParamTarget(
+                128 + insert, MixerParamScope.Mixer, insert, slot
+            )
+            project = ((insert & 0x7F) << 6) | (slot & 0x3F) | (2 << 13)
+            decoded = decode_channel_data(project)
+            assert (decoded.scope, decoded.insert, decoded.slot) == (
+                MixerParamScope.Project,
+                None,
+                slot,
+            )
+            channel = ((insert & 0x7F) << 6) | (slot & 0x3F)
+            decoded = decode_channel_data(channel)
+            assert (decoded.scope, decoded.insert, decoded.slot) == (
+                MixerParamScope.Channel,
+                None,
+                slot,
+            )
+
+
+def test_mixer_params_legacy_base():
+    records = (
+        _record(0, (128 << 6) | 0, 1),
+        _record(1, (128 << 6) | 0, 12800),
+        _record(192, (128 << 6) | 0, 10000),
+        _record(0, (254 << 6) | 1, 0),
+        _record(193, (254 << 6) | 1, -6400),
+        _record(0, 0x4000, 12800, kind=0),  # project record last: must not overwrite insert 0
+    )
+    payload = b"".join(records)
+    event = _event(*records)
+    assert set(event.items_) == {0, 126}
+    assert event.items_[0].slots[0][0]["msg"] == 1
+    assert event.items_[0].slots[0][1]["msg"] == 12800
+    assert event.items_[0].own[192]["msg"] == 10000
+    assert event.items_[126].slots[1][0]["msg"] == 0
+    assert event.items_[126].own[193]["msg"] == -6400
+    assert len(event.others_) == 1
+    assert event.others_[0]["channel_data"] == 0x4000
+    assert bytes(event) == b"\xe1" + bytes((len(payload),)) + payload
+
+
+def test_mixer_params_fl25_base():
+    records = (
+        _record(0, 0x4000, 12800, kind=0),
+        _record(0, (448 << 6) | 0, 1),
+        _record(1, (448 << 6) | 0, 12800),
+        _record(0, (449 << 6) | 1, 0),
+        _record(192, (449 << 6) | 0, 9000),
+        _record(0, 949 << 6, 1),
+        _record(192, 949 << 6, 12800),
+    )
+    payload = b"".join(records)
+    event = _event(*records)
+    assert set(event.items_) == {0, 1}
+    assert event.items_[0].slots[0][0]["msg"] == 1
+    assert event.items_[0].slots[0][1]["msg"] == 12800
+    assert event.items_[1].slots[1][0]["msg"] == 0
+    assert event.items_[1].own[192]["msg"] == 9000
+    assert [r["channel_data"] for r in event.others_] == [0x4000, 949 << 6, 949 << 6]
+    assert bytes(event) == b"\xe1" + bytes((len(payload),)) + payload
+
+
+def test_mixer_params_boundaries():
+    event = _event(
+        _record(192, 128 << 6, 1),
+        _record(192, (255 << 6) | 63, 2),
+        _record(193, 448 << 6, 3),
+        _record(193, (575 << 6) | 63, 4),
+        _record(192, 0xFFFF, 5),
+        _record(192, 0, 6),
+    )
+    assert set(event.items_) == {0, 127}
+    assert event.items_[0].own[192]["msg"] == 1
+    assert event.items_[0].own[193]["msg"] == 3
+    assert event.items_[127].own[192]["msg"] == 2
+    assert event.items_[127].own[193]["msg"] == 4
+    assert [r["channel_data"] for r in event.others_] == [0xFFFF, 0]
+    empty = _event()
+    assert len(empty.items_) == 0
+    assert empty.others_ == []
+    assert bytes(empty) == b"\xe1\x00"
+
+
+def test_mixer_params_unknown_param_id():
+    records = (
+        _record(7, 448 << 6, 3),
+        _record(91, (450 << 6) | 1, 0, kind=32),
+    )
+    payload = b"".join(records)
+    event = _event(*records)
+    assert set(event.items_) == {0, 2}
+    assert 7 in event.items_[0].own
+    assert 91 in event.items_[2].own
+    assert bytes(event) == b"\xe1" + bytes((len(payload),)) + payload
+
+
+def test_mixer_params_fixture_project_record(mixer: Mixer):
+    params = cast(MixerParamsEvent, mixer.events.first(MixerID.Params))
+    assert len(params.others_) == 1
+    assert params.others_[0]["channel_data"] == 0x4000
+    assert params.others_[0]["id"] == 0
+    assert params.others_[0]["msg"] == 12800
+    assert set(params.items_) == set(range(127))
+    assert params.items_[0].slots[0][0]["msg"] == 1
+    for insert in params.items_.values():
+        assert all(item["channel_data"] != 0x4000 for item in insert.own.values())
+        for slot in insert.slots.values():
+            assert all(item["channel_data"] != 0x4000 for item in slot.values())
+
+
+def test_mixer_fixture_all_inserts_have_params(mixer: Mixer):
+    inserts = list(mixer)
+    assert len(inserts) == 127
+    for insert in inserts:
+        assert insert.volume is not None
+        assert insert.pan is not None
+        assert insert.stereo_separation is not None
+
+
+def test_slot_params(inserts: tuple[Insert, ...]):
+    assert inserts[18][0].enabled == 1
+    assert inserts[18][0].mix == 0
+    assert inserts[20][4].enabled == 1
+    assert inserts[20][4].mix == 0
+
+
+def test_slot_params_setter():
+    insert = get_insert("effects-bypassed.fst")
+    slot = insert[0]
+    assert slot.mix == 0
+    slot.mix = 6400
+    assert slot.mix == 6400
+
+
+def test_insert_without_params(inserts: tuple[Insert, ...]):
+    bare = Insert(inserts[1].events, iid=0, max_slots=10)
+    assert bare.volume is None
+    assert bare.pan is None
+    assert bare.stereo_separation is None
+    assert list(bare.routes) == []
+    assert bare.eq.low.gain is None
+    assert bare.eq.size == 0
+    assert len(list(bare)) == len(list(inserts[1]))
+    assert bare[0].enabled is None
+    assert bare[0].mix is None
+    with pytest.raises(PropertyCannotBeSet):
+        bare.volume = 1
+    with pytest.raises(PropertyCannotBeSet):
+        bare.eq.low.gain = 1
+    with pytest.raises(PropertyCannotBeSet):
+        bare[0].mix = 1
+
+
+def test_insert_eq_size_and_repr():
+    eq = get_insert("post-eq.fst").eq
+    assert eq.size > 0
+    assert repr(eq).startswith("InsertEQ(")

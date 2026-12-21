@@ -18,7 +18,7 @@ from __future__ import annotations
 import dataclasses
 import enum
 from collections import defaultdict
-from typing import Any, DefaultDict, Iterator, NamedTuple, cast
+from typing import Any, DefaultDict, Final, Iterator, NamedTuple, cast
 
 import construct as c
 import construct_typed as ct
@@ -59,7 +59,18 @@ from pyflp.plugin import (
 )
 from pyflp.types import RGBA, FLVersion, T
 
-__all__ = ["Insert", "InsertDock", "InsertEQ", "InsertEQBand", "Mixer", "Slot"]
+__all__ = [
+    "Insert",
+    "InsertDock",
+    "InsertEQ",
+    "InsertEQBand",
+    "Mixer",
+    "MixerParamScope",
+    "MixerParamTarget",
+    "MixerParamsEvent",
+    "Slot",
+    "decode_channel_data",
+]
 
 
 @enum.unique
@@ -102,6 +113,73 @@ class _MixerParamsID(ct.EnumBase):
     HighQ = 226
 
 
+@enum.unique
+class MixerParamScope(enum.IntEnum):
+    """Scope of the target encoded in a :class:`MixerParamsEvent` record.
+
+    Derived from the 10-bit target id (``channel_data >> 6``).
+    """
+
+    Channel = 0
+    """Channel parameter (target ``0``-``127``). Not observed in any real file."""
+
+    Mixer = 1
+    """Mixer insert parameter (target ``128``-``255`` up to FL 24, ``448``-``575`` in FL 25)."""
+
+    Project = 2
+    """Global project parameter (target ``256``-``383``; FL writes a single record at ``256``)."""
+
+    Unknown = 3
+    """Any other target, e.g. ``949``, the extra block FL 25 writes last."""
+
+
+class MixerParamTarget(NamedTuple):
+    """Decoded :attr:`MixerParamsEvent` ``channel_data``."""
+
+    target: int
+    """Raw 10-bit target id (``channel_data >> 6``, ``0``-``1023``)."""
+
+    scope: MixerParamScope
+
+    insert: int | None
+    """File-order mixer insert index; ``None`` unless :attr:`scope` is ``Mixer``."""
+
+    slot: int
+    """Slot index (``channel_data & 0x3F``, ``0``-``63``)."""
+
+
+_MIXER_TARGET_BASES: Final = (128, 448)
+"""Base target id of mixer insert parameters, per FL generation (FL <= 24, FL 25)."""
+
+
+def decode_channel_data(channel_data: int) -> MixerParamTarget:
+    """Decodes a ``channel_data`` value into its target, scope, insert and slot.
+
+    ``channel_data`` is a little-endian ``u16``: ``slot`` in bits 0-5 and a 10-bit
+    target id in bits 6-15. Up to FL Studio 24 the target is
+    ``(type << 7) | insert`` (``type`` 0 = channel, 1 = mixer, 2 = project), the
+    encoding described in issue #193. FL Studio 25 keeps the same bit layout but
+    writes mixer inserts at base ``448`` instead of ``128``, so the top three bits
+    are no longer a type enum and the target id is classified by range.
+
+    Args:
+        channel_data: The ``u16`` stored in a :class:`MixerParamsEvent` record.
+
+    Returns:
+        The decoded target. ``insert`` is only set for :attr:`MixerParamScope.Mixer`.
+    """
+    slot = channel_data & 0x3F
+    target = channel_data >> 6
+    for base in _MIXER_TARGET_BASES:
+        if base <= target <= base + 127:
+            return MixerParamTarget(target, MixerParamScope.Mixer, target - base, slot)
+    if target <= 127:
+        return MixerParamTarget(target, MixerParamScope.Channel, None, slot)
+    if 256 <= target <= 383:
+        return MixerParamTarget(target, MixerParamScope.Project, None, slot)
+    return MixerParamTarget(target, MixerParamScope.Unknown, None, slot)
+
+
 class InsertFlagsEvent(StructEventBase):
     STRUCT = c.Struct(
         "_u1" / c.Optional(c.Bytes(4)),  # 4
@@ -136,17 +214,24 @@ class MixerParamsEvent(ListEventBase):
     def __init__(self, id: Any, data: bytearray) -> None:
         super().__init__(id, data)
         self.items_: DefaultDict[int, _InsertItems] = defaultdict(_InsertItems)
+        self.others_: list[dict[str, Any]] = []
+        """Records whose target is not a mixer insert (channel, project or unknown scope).
+
+        They stay in :attr:`data` and are serialised back unchanged.
+        """
 
         for item in self.data:
-            insert_idx = (item["channel_data"] >> 6) & 0x7F
-            slot_idx = item["channel_data"] & 0x3F
-            insert = self.items_[insert_idx]
-            id = item["id"]
+            target = decode_channel_data(item["channel_data"])
+            if target.insert is None:
+                self.others_.append(item)
+                continue
 
-            if id in (_MixerParamsID.SlotEnabled, _MixerParamsID.SlotMix):
-                insert.slots[slot_idx][id] = item
+            insert = self.items_[target.insert]
+            param_id = item["id"]
+            if param_id in (_MixerParamsID.SlotEnabled, _MixerParamsID.SlotMix):
+                insert.slots[target.slot][param_id] = item
             else:
-                insert.own[id] = item
+                insert.own[param_id] = item
 
 
 @enum.unique
@@ -194,10 +279,14 @@ class _InsertEQBandProp(NamedPropMixin, RWProperty[int]):
     def __get__(self, ins: InsertEQBand, owner: Any = None) -> int | None:
         if owner is None:
             return NotImplemented
-        return ins._kw[self._prop]["msg"]
+        param = ins._kw.get(self._prop)
+        return None if param is None else param["msg"]
 
     def __set__(self, ins: InsertEQBand, value: int) -> None:
-        ins._kw[self._prop]["msg"] = value
+        param = ins._kw.get(self._prop)
+        if param is None:
+            raise PropertyCannotBeSet(self._prop)  # type: ignore[arg-type]
+        param["msg"] = value
 
 
 class InsertEQBand(ModelBase, ModelReprMixin):
@@ -248,7 +337,8 @@ class _InsertEQProp(NamedPropMixin, ROProperty[InsertEQBand]):
             return NotImplemented
 
         items: _InsertEQBandKW = {}
-        for id, param in cast(_InsertItems, ins._kw["params"]).own.items():
+        params = cast(_InsertItems, ins._kw.get("params") or _InsertItems())
+        for id, param in params.own.items():
             if id == self._ids.freq:
                 items["freq"] = param
             elif id == self._ids.gain:
@@ -273,7 +363,7 @@ class InsertEQ(ModelBase, ModelReprMixin):
 
     @property
     def size(self) -> int:
-        return 12 * self._kw["param"]  # ! TODO
+        return 12 * len(self._kw["params"].own)  # ! TODO
 
     low = _InsertEQProp(
         _InsertEQPropArgs(_MixerParamsID.LowFreq, _MixerParamsID.LowGain, _MixerParamsID.LowQ)
@@ -299,16 +389,43 @@ class _MixerParamProp(RWProperty[T]):
         if owner is None:
             return NotImplemented
 
-        for id, item in cast(_InsertItems, ins._kw["params"]).own.items():
+        params = ins._kw.get("params")
+        if params is None:
+            return None
+
+        for id, item in cast(_InsertItems, params).own.items():
             if id == self._id:
                 return item["msg"]
+        return None
 
     def __set__(self, ins: Insert, value: T) -> None:
-        for id, item in cast(_InsertItems, ins._kw["params"]).own.items():
-            if id == self._id:
-                item["msg"] = value
-                return
+        params = ins._kw.get("params")
+        if params is not None:
+            for id, item in cast(_InsertItems, params).own.items():
+                if id == self._id:
+                    item["msg"] = value
+                    return
         raise PropertyCannotBeSet(self._id)
+
+
+class _SlotParamProp(RWProperty[T]):
+    def __init__(self, id: int) -> None:
+        self._id = id
+
+    def __get__(self, slot: Slot, owner: object = None) -> T | None:
+        if owner is None:
+            return NotImplemented
+
+        params = slot._kw.get("params")
+        item = None if not params else params.get(self._id)
+        return None if item is None else item["msg"]
+
+    def __set__(self, slot: Slot, value: T) -> None:
+        params = slot._kw.get("params")
+        item = None if not params else params.get(self._id)
+        if item is None:
+            raise PropertyCannotBeSet(self._id)
+        item["msg"] = value
 
 
 class Slot(EventModel):
@@ -317,8 +434,10 @@ class Slot(EventModel):
     ![](https://bit.ly/3RUDtTu)
     """
 
-    def __init__(self, events: EventTree, params: list[dict[str, Any]] | None = None) -> None:
-        super().__init__(events, params=params or [])
+    def __init__(
+        self, events: EventTree, params: dict[int, dict[str, Any]] | None = None
+    ) -> None:
+        super().__init__(events, params=params or {})
 
     def __repr__(self) -> str:
         return f"Slot (name={self.name}, iid={self.index}, plugin={self.plugin!r})"
@@ -331,12 +450,12 @@ class Slot(EventModel):
     internal_name = EventProp[str](PluginID.InternalName)
     """'Fruity Wrapper' for VST/AU plugins or factory name for native plugins."""
 
-    enabled = _MixerParamProp[bool](_MixerParamsID.SlotEnabled)
+    enabled = _SlotParamProp[bool](_MixerParamsID.SlotEnabled)
     """![](https://bit.ly/3eN4Ile)"""
 
     icon = EventProp[int](PluginID.Icon)
     index = EventProp[int](SlotID.Index)
-    mix = _MixerParamProp[int](_MixerParamsID.SlotMix)
+    mix = _SlotParamProp[int](_MixerParamsID.SlotMix)
     """Dry/Wet mix. Defaults to maximum value.
 
     | Type    | Value | Representation |
@@ -413,7 +532,7 @@ class Insert(EventModel, ModelCollection[Slot]):
         # (see the issue tracker); slots without params still iterate, with empty params.
         params = self._kw.get("params")
         for idx, ed in enumerate(self.events.divide(SlotID.Index, *SlotID, *PluginID)):
-            yield Slot(ed, params=params.slots[idx] if params is not None else None)
+            yield Slot(ed, params=params.slots.get(idx) if params is not None else None)
 
     def __len__(self) -> int:
         try:
@@ -469,7 +588,7 @@ class Insert(EventModel, ModelCollection[Slot]):
 
         ![](https://bit.ly/3RUCQt6)
         """
-        return InsertEQ(self._kw["params"])
+        return InsertEQ(self._kw.get("params") or _InsertItems())
 
     icon = EventProp[int](InsertID.Icon)
     """Internal ID of the icon shown beside ``name``.
@@ -516,8 +635,11 @@ class Insert(EventModel, ModelCollection[Slot]):
 
         *New in FL Studio v4.0*.
         """
+        params = self._kw.get("params")
+        if params is None or InsertID.Routing not in self.events:
+            return
         items = iter(cast(InsertRoutingEvent, self.events.first(InsertID.Routing)))
-        for id, item in cast(_InsertItems, self._kw["params"]).own.items():
+        for id, item in cast(_InsertItems, params).own.items():
             if id >= _MixerParamsID.RouteVolStart:
                 try:
                     cond = next(items)
