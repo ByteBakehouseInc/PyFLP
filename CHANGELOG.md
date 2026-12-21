@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Slot.enabled` and `Slot.mix` read and write slot parameters instead of raising
   `AttributeError`; `InsertEQ.size` no longer raises `KeyError` when an
   `InsertEQ` is repr()ed.
+- Accept VST wrapper marker 11 (written by FL Studio 24.1 projects), which was
+  already decoded correctly but emitted an `Unknown marker` warning for every
+  VST plugin.
 
 ## [2.3.2] - 2026-12-19
 
