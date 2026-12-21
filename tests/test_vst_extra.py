@@ -204,7 +204,9 @@ def test_vst3_state_rejection_branches(tmp_path: pathlib.Path, fields: list[byte
     assert path.read_bytes() == original
 
 
-@pytest.mark.parametrize("state", [b"", b"\x01\x02\x03", b"\x02\x00\x00\x00" + _vst_record(3, b"p")])
+@pytest.mark.parametrize(
+    "state", [b"", b"\x01\x02\x03", b"\x02\x00\x00\x00" + _vst_record(3, b"p")]
+)
 def test_vst3_state_requires_magic(tmp_path: pathlib.Path, state: bytes):
     path = tmp_path / "bad-magic.flp"
     wrapper = struct.pack("<I", 12) + _vst_record(52, bytes(16)) + _vst_record(53, state)
