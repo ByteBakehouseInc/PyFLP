@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `MixerParamsEvent.others_` holds records whose target is not a mixer insert
   (the project record at target 256 and FL 25's extra 32-record block at target
   949). They stay in `event.data` and serialise back unchanged.
+- `FruitySlicer` plugin model for Fruity Slicer presets (`bpm`, `pitch_shift`,
+  `time_stretch`, `stretching_method`, fades, `file_path`, `slices`, and
+  playback/view options), ported from upstream PR #158 by @ashduino101.
 
 ### Fixed
 
