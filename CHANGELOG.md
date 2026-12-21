@@ -8,6 +8,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- FL 25 send level records (kind `0x20`) no longer overwrite `Slot.enabled` or
+  `Slot.mix` of an insert's first slot. They are kept in `MixerParamsEvent.sends_`.
+- FL Studio 25 projects with more than 125 mixer inserts parse all of them:
+  `Mixer.max_inserts` is 502 for FL 25 and `decode_channel_data()` accepts targets
+  up to 948 as mixer inserts. Later inserts were silently skipped before.
+- `Controller.value` is read as the integer FL Studio stores instead of a float,
+  which returned values close to zero (e.g. `1.37e-41` instead of `9778`).
+
 ## [2.4.0] - 2026-12-21
 
 ### Added
@@ -41,8 +53,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Slot.enabled` and `Slot.mix` read and write slot parameters instead of raising
   `AttributeError`; `InsertEQ.size` no longer raises `KeyError` when an
   `InsertEQ` is repr()ed.
-- FL 25 send level records (kind `0x20`) no longer overwrite `Slot.enabled` or
-  `Slot.mix` of an insert's first slot. They are kept in `MixerParamsEvent.sends_`.
 - Accept VST wrapper marker 11 (written by FL Studio 24.1 projects), which was
   already decoded correctly but emitted an `Unknown marker` warning for every
   VST plugin.
@@ -52,9 +62,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preserve exact raw `Track.height` float values across parse/save while still
   exposing truncated integer percent strings (e.g. `0.9921875` displays
   `"99%"`); assigning a new percent string writes that percent divided by 100.
-- FL Studio 25 projects with more than 125 mixer inserts parse all of them:
-  `Mixer.max_inserts` is 502 for FL 25 and `decode_channel_data()` accepts targets
-  up to 948 as mixer inserts. Later inserts were silently skipped before.
 - Channels without a `ChannelID.GroupNum` event no longer raise `KeyError`
   while iterating `ChannelRack`.
 - FL Studio 24+ events that fail to decode (including `struct.error`, orphan
@@ -65,8 +72,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   arrangement opens with no clips derived from that event). Other malformed
   legacy (< 24) structured events remain strict. `surrogatepass` applies on all
   versions.
-- `Controller.value` is read as the integer FL Studio stores instead of a float,
-  which returned values close to zero (e.g. `1.37e-41` instead of `9778`).
 - Negative and stepped slices work on model collections such as
   `Arrangements` and `Patterns`.
 - Mixer inserts with more than one loaded effect slot parse every slot again:
