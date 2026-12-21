@@ -4,7 +4,7 @@ from typing import cast
 
 import pytest
 
-from pyflp._events import RGBA
+from pyflp._events import RGBA, EventTree, IndexedEvent, U16Event, UnicodeEvent
 from pyflp.exceptions import PropertyCannotBeSet
 from pyflp.mixer import (
     Insert,
@@ -14,9 +14,10 @@ from pyflp.mixer import (
     MixerParamScope,
     MixerParamTarget,
     MixerParamsEvent,
+    SlotID,
     decode_channel_data,
 )
-from pyflp.plugin import FruityNotebook2
+from pyflp.plugin import FruityNotebook2, PluginID
 
 from .conftest import get_model
 
@@ -340,3 +341,20 @@ def test_fl20_multi_effect_inserts(inserts: tuple[Insert, ...]):
         "Fruity NoteBook 2",
         "Fruity NoteBook 2",
     ]
+
+
+def test_trailing_plugin_chunk():
+    tree = EventTree(
+        init=[
+            IndexedEvent(0, U16Event(SlotID.Index, (0).to_bytes(2, "little"))),
+            IndexedEvent(
+                1,
+                UnicodeEvent(PluginID.InternalName, "Fruity Balance".encode("utf-16-le")),
+            ),
+        ]
+    )
+    insert = Insert(tree, iid=0, max_slots=10)
+    slots = list(insert)
+    assert len(slots) == len(insert) == 2
+    assert slots[0].index == 0
+    assert slots[1].internal_name == "Fruity Balance"

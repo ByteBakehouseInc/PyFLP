@@ -535,6 +535,8 @@ class Insert(EventModel, ModelCollection[Slot]):
         # Plugin events precede the slot index event, so a slot's chunk starts at the
         # previous slot index and ends at its own; EventTree.divide yields at the
         # separator before adding it, which shifts/merges multi-effect slots.
+        # params.slots is keyed by position (0..9), not the raw SlotID.Index value:
+        # some files (effects-bypassed.fst) store 256 for the first slot.
         chunk = []
         slot_idx = 0
         for ie in self.events.lst:
@@ -555,10 +557,7 @@ class Insert(EventModel, ModelCollection[Slot]):
             )
 
     def __len__(self) -> int:
-        try:
-            return self.events.count(SlotID.Index)
-        except KeyError:
-            return len(list(self))
+        return sum(1 for _ in self)
 
     bypassed = FlagProp(_InsertFlags.EnableEffects, InsertID.Flags, inverted=True)
     """Whether all slots are bypassed."""
