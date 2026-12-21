@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import pathlib
+import warnings
 from typing import TypeVar
 
+import pyflp
 from pyflp.plugin import (
     AnyPlugin,
     BooBass,
@@ -18,6 +21,7 @@ from pyflp.plugin import (
     PluginID,
     Soundgoodizer,
     VSTPlugin,
+    VSTPluginEvent,
     WrapperPage,
 )
 
@@ -208,3 +212,24 @@ def test_fruity_notebook2_edited_pages_rebuild():
     rebuilt = FruityNotebook2Event(PluginID.Data, FruityNotebook2Event.STRUCT.build(event.value))
     assert rebuilt["pages"] == {1: "a" * 300, 4: "new page"}
     assert rebuilt["editable"] is False
+
+
+def test_vst_plugin_marker_11(tmp_path: pathlib.Path):
+    source = pathlib.Path(__file__).parent / "assets" / "plugins" / "xfer-djmfilter.fst"
+    raw_file = source.read_bytes()
+    parsed = pyflp.parse(source)
+    event = next(e for e in parsed.events if isinstance(e, VSTPluginEvent))
+    raw_event = bytes(event)
+    marker = raw_event.index(b"\x0a\x00\x00\x00")
+    mutated_event = raw_event[:marker] + b"\x0b" + raw_event[marker + 1 :]
+    assert raw_event in raw_file
+    target = tmp_path / "marker11.fst"
+    target.write_bytes(raw_file.replace(raw_event, mutated_event, 1))
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        project = pyflp.parse(target)
+    assert not [w for w in caught if "Unknown marker 11" in str(w.message)]
+    event11 = next(e for e in project.events if isinstance(e, VSTPluginEvent))
+    assert event11.data["type"] == 11
+    assert len(event11.data["events"]) == 12

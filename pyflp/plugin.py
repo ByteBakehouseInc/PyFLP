@@ -345,7 +345,7 @@ class VSTPluginEvent(StructEventBase):
         if data[0] not in (8, 10, 11, 12):
             warnings.warn(
                 f"VSTPluginEvent: Unknown marker {data[0]} detected. "
-                "Open an issue at https://github.com/demberto/PyFLP/issues "
+                "Open an issue at https://github.com/ByteBakehouseInc/PyFLP/issues "
                 "if you are seeing this!",
                 RuntimeWarning,
                 stacklevel=3,
