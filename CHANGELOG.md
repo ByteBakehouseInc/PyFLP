@@ -36,6 +36,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Accept VST wrapper marker 11 (written by FL Studio 24.1 projects), which was
   already decoded correctly but emitted an `Unknown marker` warning for every
   VST plugin.
+- Preserve exact `Track.height` float values across parse/save (non-hundredth
+  values no longer truncate to integer percentages).
+- Channels without a `ChannelID.GroupNum` event no longer raise `KeyError`
+  while iterating `ChannelRack`.
+- FL Studio 24+ events that fail to decode (orphan UTF-16 surrogates, malformed
+  playlist payloads, truncated VST wrapper data) are preserved as raw
+  `UnknownDataEvent` bytes instead of aborting the parse or losing bytes on
+  save. Legacy (< 24) projects keep strict error behavior.
+- Negative and stepped slices work on model collections such as
+  `Arrangements` and `Patterns`.
 
 ## [2.3.2] - 2026-12-19
 

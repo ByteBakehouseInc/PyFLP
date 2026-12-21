@@ -1589,7 +1589,7 @@ class ChannelRack(EventModel, ModelCollection[Channel]):
         for et in self.events.divide(ChannelID.New, *ChannelID, *PluginID):
             iid = et.first(ChannelID.New).value
             typ = et.first(ChannelID.Type).value
-            groupnum = et.first(ChannelID.GroupNum).value
+            groupnum = et.first(ChannelID.GroupNum).value if ChannelID.GroupNum in et else -1
 
             ct = Channel  # prevent type error and logic failure below
             if typ == ChannelType.Automation:

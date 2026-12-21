@@ -108,6 +108,10 @@ class PlaylistEvent(ListEventBase):
 
     def __init__(self, id: EventEnum, data: bytes, rec_size: int | None = None) -> None:
         if rec_size is not None:
+            if len(data) % rec_size:
+                raise c.StreamError(
+                    f"Playlist payload is not a multiple of {rec_size}-byte records"
+                )
             new = rec_size >= 60
             fl2025 = rec_size >= 80
             fl26 = rec_size >= 88
@@ -150,11 +154,25 @@ class TrackSync(ct.EnumBase):
     Auto = 6
 
 
+class _TrackHeight(str):
+    raw_value: float
+
+    def __new__(cls, value: float) -> _TrackHeight:
+        height = super().__new__(cls, f"{int(value * 100)}%")
+        height.raw_value = value
+        return height
+
+    def __reduce__(self) -> tuple[type[_TrackHeight], tuple[float]]:
+        return (type(self), (self.raw_value,))
+
+
 class HeightAdapter(ct.Adapter[float, float, str, str]):
     def _decode(self, obj: float, *_: Any) -> str:
-        return str(int(obj * 100)) + "%"
+        return _TrackHeight(obj)
 
     def _encode(self, obj: str, *_: Any) -> float:
+        if isinstance(obj, _TrackHeight):
+            return obj.raw_value
         return int(obj[:-1]) / 100
 
 
@@ -435,7 +453,9 @@ class Arrangement(EventModel):
         patterns = {pattern.iid: pattern for pattern in self._kw["patterns"]}
 
         if ArrangementID.Playlist in self.events.ids:
-            pl_evt = cast(PlaylistEvent, self.events.first(ArrangementID.Playlist))
+            event = self.events.first(ArrangementID.Playlist)
+            if isinstance(event, PlaylistEvent):
+                pl_evt = event
 
         for track_idx, ed in enumerate(self.events.divide(TrackID.Data, *TrackID)):
             if pl_evt is None:

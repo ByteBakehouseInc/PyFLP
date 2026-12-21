@@ -339,6 +339,8 @@ class VSTPluginEvent(StructEventBase):
                 ),
             ),
         ),
+        # GreedyRange also stops on a failed record; do not silently lose its bytes.
+        c.Terminated,
     ).compile()
 
     def __init__(self, id: Any, data: bytearray) -> None:
