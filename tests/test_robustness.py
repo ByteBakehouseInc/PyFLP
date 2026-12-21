@@ -7,7 +7,7 @@ import construct as c
 import pytest
 
 import pyflp
-from pyflp._events import EventEnum, U32Event, UnknownDataEvent
+from pyflp._events import PLAYLIST_FLAGS_ID, EventEnum, U32Event, UnknownDataEvent
 from pyflp.arrangement import ArrangementID, ArrangementsID, PlaylistEvent, TrackID
 from pyflp.channel import ChannelID, ChannelType, DisplayGroupID
 from pyflp.plugin import PluginID
@@ -119,12 +119,41 @@ def test_undecodable_plugin_name_is_preserved(tmp_path: pathlib.Path, monkeypatc
     assert path.read_bytes() == original
 
 
-def test_malformed_playlist_remains_raw(tmp_path: pathlib.Path):
-    path = tmp_path / "playlist.flp"
-    payload = b"0123456789"  # Not a multiple of the FL 25 80-byte record size.
+def _flags_event(flags: int) -> bytes:
+    return bytes((PLAYLIST_FLAGS_ID,)) + flags.to_bytes(4, "little")
+
+
+@pytest.mark.parametrize("version,flags,rec_size", [(21, 0, 60), (25, 0x2, 80), (26, 0xA, 88)])
+def test_playlist_record_sizes_from_version_and_flags(
+    tmp_path: pathlib.Path, version: int, flags: int, rec_size: int
+):
+    path = tmp_path / f"playlist-{rec_size}.flp"
+    payload = bytes(rec_size * 2)
     original = _write_project(
         path,
-        25,
+        version,
+        _flags_event(flags),
+        _framed(ArrangementID.Playlist, payload),
+    )
+
+    project = pyflp.parse(path)
+    event = project.events.first(ArrangementID.Playlist)
+    assert isinstance(event, PlaylistEvent)
+    assert len(event) == 2
+    pyflp.save(project, path)
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("version,flags,rec_size", [(21, 0, 60), (25, 0x2, 80), (26, 0xA, 88)])
+def test_variable_length_playlist_remains_raw(
+    tmp_path: pathlib.Path, version: int, flags: int, rec_size: int
+):
+    path = tmp_path / f"playlist-variable-{rec_size}.flp"
+    payload = bytes(rec_size) + b"extra-clip-data"
+    original = _write_project(
+        path,
+        version,
+        _flags_event(flags),
         bytes((ArrangementID.New, 0, 0)),
         _framed(ArrangementID.Playlist, payload),
         bytes((ArrangementsID.Current, 0, 0)),
@@ -140,12 +169,38 @@ def test_malformed_playlist_remains_raw(tmp_path: pathlib.Path):
     assert path.read_bytes() == original
 
 
-def test_malformed_playlist_rejected_for_older_projects(tmp_path: pathlib.Path):
-    path = tmp_path / "playlist-old.flp"
-    _write_project(path, 20, _framed(ArrangementID.Playlist, b"0123456789"))
+def test_truncated_timestamp_remains_raw(tmp_path: pathlib.Path):
+    path = tmp_path / "timestamp.flp"
+    payload = b"\x01\x02"
+    original = _write_project(path, 26, _framed(ProjectID.Timestamp, payload))
+    project = pyflp.parse(path)
+    event = project.events.first(ProjectID.Timestamp)
+    assert isinstance(event, UnknownDataEvent)
+    assert event.value == payload
+    pyflp.save(project, path)
+    assert path.read_bytes() == original
 
-    with pytest.raises(c.StreamError):
+
+def test_truncated_timestamp_still_strict_for_legacy(tmp_path: pathlib.Path):
+    path = tmp_path / "timestamp-old.flp"
+    _write_project(path, 20, _framed(ProjectID.Timestamp, b"\x01\x02"))
+    with pytest.raises((c.ConstructError, struct.error)):
         pyflp.parse(path)
+
+
+@pytest.mark.parametrize("version", [20, 26])
+@pytest.mark.parametrize("payload", [b"", b"\x0c"])
+def test_empty_or_short_vst_payload_remains_raw(
+    tmp_path: pathlib.Path, version: int, payload: bytes
+):
+    path = tmp_path / "vst-empty.flp"
+    original = _write_vst_project(path, version, payload)
+    project = pyflp.parse(path)
+    event = project.events.first(PluginID.Data)
+    assert isinstance(event, UnknownDataEvent)
+    assert event.value == payload
+    pyflp.save(project, path)
+    assert path.read_bytes() == original
 
 
 def _vst_record(record_id: int, data: bytes) -> bytes:

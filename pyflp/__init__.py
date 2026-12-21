@@ -197,10 +197,10 @@ def parse(file: pathlib.Path | str) -> Project:
                 event: AnyEvent = event_type(id, value, rec_size=rec_size)
             else:
                 event = event_type(id, value)
-        except (c.ConstructError, UnicodeError):
-            if id == ProjectID.FLVersion or (
-                version[:1] < (24,) and event_type is not VSTPluginEvent
-            ):
+        except (c.ConstructError, UnicodeError, struct.error):
+            if id == ProjectID.FLVersion:
+                raise
+            if version[:1] < (24,) and event_type not in (VSTPluginEvent, PlaylistEvent):
                 raise
             # Preserve unrecognized modern layouts and incomplete VST wrappers as raw bytes.
             event = UnknownDataEvent(id, value)

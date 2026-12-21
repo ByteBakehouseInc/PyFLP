@@ -81,11 +81,13 @@ class PlaylistEvent(ListEventBase):
     # ``item_index - pattern_base``). ``length`` is in PPQ ticks.
     #
     # NOTE: a *freshly placed* clip is exactly one of the sizes above, but clips edited in
-    # FL (fades, slices, resizes) carry extra per-clip data and grow beyond it, so a real
-    # project's Playlist event can be variable-length and match none of ``SIZES``. Payload
-    # lengths that are a common multiple (e.g. 240 = 3*80 = 4*60) are ambiguous without the
-    # project's FL version; the heuristic below prefers the FL 21 (60-byte) reading for
-    # backwards compatibility, so this change never regresses files that parsed before.
+    # FL (fades, slices, resizes) carry extra per-clip data and grow beyond it. When the
+    # payload is not a multiple of the selected record size it cannot be safely split into
+    # fixed records; the parser keeps the whole event as raw bytes (UnknownDataEvent) so
+    # the project still opens and saves unchanged, at the cost of that arrangement's clips.
+    # Payload lengths that are a common multiple (e.g. 240 = 3*80 = 4*60) are ambiguous
+    # without the project's FL version; the heuristic below prefers the FL 21 (60-byte)
+    # reading for backwards compatibility.
     STRUCT = c.GreedyRange(
         c.Struct(
             "position" / c.Int32ul,  # 4
