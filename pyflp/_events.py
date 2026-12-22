@@ -156,6 +156,7 @@ class EventBase(Generic[T]):
 
         self.id = EventEnum(id)
         self._kwds = kwds
+        self._raw = bytes(data)
         self.value = self.STRUCT.parse(data, **self._kwds)
 
     def __eq__(self, o: object) -> bool:
@@ -168,8 +169,21 @@ class EventBase(Generic[T]):
             raise TypeError(f"Cannot find inequality of a {type(o)} and {type(self)!r}")
         return self.id != o.id or self.value != cast(EventBase[T], o).value
 
-    def __bytes__(self) -> bytes:
+    def _build(self) -> bytes:
+        """Serialises :attr:`value`, reusing the original bytes if it wasn't changed.
+
+        Some values don't build back to what they were parsed from, e.g. a flag stored
+        as ``3`` or an event saved by an older version which is shorter than its struct.
+        """
         data = self.STRUCT.build(self.value, **self._kwds)
+        if data != self._raw:
+            original = self.STRUCT.parse(self._raw, **self._kwds)
+            if data == self.STRUCT.build(original, **self._kwds):
+                return self._raw
+        return data
+
+    def __bytes__(self) -> bytes:
+        data = self._build()
 
         if self.id > 0xFF:
             prefix = bytes([EXTENDED_ID_ESCAPE]) + c.Int32ul.build(self.id)
