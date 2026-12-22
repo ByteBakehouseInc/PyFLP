@@ -96,9 +96,9 @@ class PlaylistEvent(ListEventBase):
             "length" / c.Int32ul,  # 12
             "track_rvidx" / c.Int16ul * "Stored reversed i.e. Track 1 would be 499",  # 14
             "group" / c.Int16ul,  # 16
-            "_u1" / c.Bytes(2) * "Always (120, 0)",  # 18
+            "_u1" / c.Bytes(2) * "(120, 0) except for some audio clips",  # 18
             "item_flags" / c.Int16ul * "Always (64, 0)",  # 20
-            "_u2" / c.Bytes(4) * "Always (64, 100, 128, 128)",  # 24
+            "_u2" / c.Bytes(4) * "(64, 100, 128, 128) except for some audio clips",  # 24
             "start_offset" / c.Float32l,  # 28
             "end_offset" / c.Float32l,  # 32
             "_u3" / c.If(c.this._params["new"], c.Bytes(28)) * "New in FL 21",  # 60
@@ -124,13 +124,9 @@ class PlaylistEvent(ListEventBase):
             fl2025 = len(data) % 80 == 0 and len(data) % 60 != 0
             new = fl2025 or fl26 or not len(data) % 60
         super().__init__(id, data, new=new, fl2025=fl2025, fl26=fl26)
-        for record in self.value:
-            if (
-                record["pattern_base"] != 20480
-                or record["_u1"] != b"\x78\x00"
-                or record["_u2"] != b"\x40\x64\x80\x80"
-            ):
-                raise c.StreamError("Playlist records failed sentinel validation")
+        # Only pattern_base is the same in every record, see _u1 and _u2 above.
+        if any(record["pattern_base"] != 20480 for record in self.value):
+            raise c.StreamError("Playlist records failed sentinel validation")
 
 
 @enum.unique

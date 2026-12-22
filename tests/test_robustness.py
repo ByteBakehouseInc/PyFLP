@@ -187,6 +187,23 @@ def test_variable_length_playlist_remains_raw(
     assert path.read_bytes() == original
 
 
+def test_playlist_audio_clip_with_other_values(tmp_path: pathlib.Path):
+    """Seen in FL 25.2.5 audio clips, these must not make the whole playlist raw."""
+    path = tmp_path / "playlist-audio-clip.flp"
+    normal = _playlist_record(80)
+    changed = bytearray(_playlist_record(80, 384))
+    changed[16:24] = bytes.fromhex("00000000" "ce130700")
+    payload = normal + bytes(changed)
+    original = _write_project(path, 25, _flags_event(0x2), _framed(ArrangementID.Playlist, payload))
+
+    project = pyflp.parse(path)
+    event = project.events.first(ArrangementID.Playlist)
+    assert isinstance(event, PlaylistEvent)
+    assert [item["position"] for item in event] == [0, 384]
+    pyflp.save(project, path)
+    assert path.read_bytes() == original
+
+
 def test_variable_length_playlist_multiple_of_record_size_remains_raw(tmp_path: pathlib.Path):
     path = tmp_path / "playlist-variable-multiple.flp"
     payload = b"".join(_playlist_record(80, i * 384) + bytes(16) for i in range(5))
